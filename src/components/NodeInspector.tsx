@@ -25,7 +25,6 @@ export interface AnchorRelationInfo {
 interface NodeInspectorProps {
   node: GraphNode | null;
   onSelectNode: (nodeId: string) => void;
-  onExploreNeighborhood?: (nodeId: string) => void;
   onClose: () => void;
   anchorNode?: GraphNode | null;
   anchorRelations?: AnchorRelationInfo[];
@@ -189,7 +188,9 @@ export function NodeInspector({
           </h3>
           {anchorRelations.map((rel) => (
             <div key={`${rel.edge.id}-${rel.direction}`} className="anchor-relation-item">
-              <span className={`relation-verb tone-${rel.tone}`}>{rel.label}</span>
+              <span className={`relation-verb tone-${rel.tone}`}>
+                {anchorNode.shortLabel} · {rel.label} · {node.shortLabel}
+              </span>
               {rel.note && <p className="anchor-relation-note">{rel.note}</p>}
             </div>
           ))}

@@ -68,7 +68,7 @@ export function parseAtlasUrl(search: string): AtlasUrlState {
 
   const beyondVibeOnly = params.get('lens') === 'beyond-vibe';
   const rawCompact = params.get('compact');
-  const compactSamePlane = rawCompact === '1' || rawCompact === 'true';
+  const compactSamePlane = anchorId !== null && (rawCompact === '1' || rawCompact === 'true');
 
   return {
     plane,
@@ -98,7 +98,7 @@ export function serializeAtlasUrl(state: AtlasUrlState): string {
   if (state.beyondVibeOnly) {
     params.set('lens', 'beyond-vibe');
   }
-  if (state.compactSamePlane) {
+  if (state.compactSamePlane && state.anchorId) {
     params.set('compact', '1');
   }
 

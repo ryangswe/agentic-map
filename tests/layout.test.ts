@@ -172,6 +172,14 @@ describe('layout.ts — deterministic spatial geometry & corridor routing', () =
           );
           assert.equal(layout.nodes.length, proj.visibleNodeIds.size);
           assert.equal(layout.edges.length, proj.edges.length);
+          if (!proj.isEmptyCompacted && proj.mode === 'compacted') {
+            const collapsedPositioned = layout.groups.filter((g) => g.isCollapsed);
+            assert.equal(collapsedPositioned.length, proj.collapsedGroups.length);
+            assert.equal(
+              layout.groups.length,
+              proj.expandedGroups.length + proj.collapsedGroups.length,
+            );
+          }
         }
       }
     }
@@ -198,9 +206,32 @@ describe('layout.ts — deterministic spatial geometry & corridor routing', () =
           `${vp.name}: finite transform`,
         );
         assert.ok(
-          tf.scale >= 0.45 && tf.scale <= 1.15,
-          `${vp.name}: scale ${tf.scale} in [0.45, 1.15]`,
+          tf.scale >= 0.25 && tf.scale <= 1.15,
+          `${vp.name}: scale ${tf.scale} in [0.25, 1.15]`,
         );
+
+        const availW = Math.max(120, vp.w - vp.insets.left - vp.insets.right);
+        const availH = Math.max(120, vp.h - vp.insets.top - vp.insets.bottom);
+        const rawScale = Math.min(
+          availW / Math.max(1, layout.contentBounds.width),
+          availH / Math.max(1, layout.contentBounds.height),
+        );
+
+        if (rawScale >= 0.25) {
+          const fitLeft = tf.x + layout.contentBounds.x * tf.scale;
+          const fitRight = fitLeft + layout.contentBounds.width * tf.scale;
+          const fitTop = tf.y + layout.contentBounds.y * tf.scale;
+          const fitBottom = fitTop + layout.contentBounds.height * tf.scale;
+
+          assert.ok(
+            fitLeft >= vp.insets.left - 0.5 && fitRight <= vp.w - vp.insets.right + 0.5,
+            `${vp.name}: horizontal bounds [${fitLeft.toFixed(1)}, ${fitRight.toFixed(1)}] within [${vp.insets.left}, ${vp.w - vp.insets.right}]`,
+          );
+          assert.ok(
+            fitTop >= vp.insets.top - 0.5 && fitBottom <= vp.h - vp.insets.bottom + 0.5,
+            `${vp.name}: vertical bounds [${fitTop.toFixed(1)}, ${fitBottom.toFixed(1)}] within [${vp.insets.top}, ${vp.h - vp.insets.bottom}]`,
+          );
+        }
       }
     }
   });

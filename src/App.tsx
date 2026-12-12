@@ -127,9 +127,8 @@ export function App() {
         return;
       }
 
-      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !inInput) {
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !inInput && !legendOpen) {
         e.preventDefault();
-        setLegendOpen(false);
         setPaletteOpen(true);
         return;
       }
@@ -176,20 +175,18 @@ export function App() {
   }, []);
 
   const handleAnchorBack = useCallback(() => {
-    setAnchorHistory((prev) => {
-      if (prev.length <= 1) return prev;
-      const next = prev.slice(0, -1);
-      const prevAnchorId = next[next.length - 1];
-      const prevNode = getNodeById(prevAnchorId);
-      setAnchorId(prevAnchorId);
-      setInspectedId(prevAnchorId);
-      setCompactSamePlane(false);
-      if (prevNode) {
-        setPlane(NODE_KIND_TO_PLANE[prevNode.kind]);
-      }
-      return next;
-    });
-  }, []);
+    if (anchorHistory.length <= 1) return;
+    const next = anchorHistory.slice(0, -1);
+    const prevAnchorId = next[next.length - 1];
+    const prevNode = getNodeById(prevAnchorId);
+    setAnchorHistory(next);
+    setAnchorId(prevAnchorId);
+    setInspectedId(prevAnchorId);
+    setCompactSamePlane(false);
+    if (prevNode) {
+      setPlane(NODE_KIND_TO_PLANE[prevNode.kind]);
+    }
+  }, [anchorHistory]);
 
   const handleJumpToNode = useCallback(
     (targetId: string, targetPlane: PlaneId) => {
@@ -223,6 +220,9 @@ export function App() {
     setCompactSamePlane(false);
     setAnchorHistory((prev) => (prev[prev.length - 1] === nodeId ? prev : [...prev, nodeId]));
     setPaletteOpen(false);
+    window.requestAnimationFrame(() => {
+      document.getElementById('main-content')?.focus();
+    });
   }, []);
 
   const handleSelectPlane = useCallback((nextPlane: PlaneId) => {
@@ -307,13 +307,13 @@ export function App() {
         />
       )}
 
+      <LegendDialog open={legendOpen} onClose={() => setLegendOpen(false)} />
+
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         onSelectNode={handlePaletteSelectNode}
       />
-
-      <LegendDialog open={legendOpen} onClose={() => setLegendOpen(false)} />
     </div>
   );
 }

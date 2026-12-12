@@ -65,9 +65,14 @@ describe('urlState.ts — URL parsing, serialization & legacy migration', () => 
 
   it('safely degrades invalid node IDs, planes, and domains', () => {
     const parsed = parseAtlasUrl(
-      '?plane=nonexistent&anchor=bad-node&inspect=missing-id&domain=gaming&lens=other&compact=0',
+      '?plane=nonexistent&anchor=bad-node&inspect=missing-id&domain=gaming&lens=other&compact=1',
     );
     assert.deepEqual(parsed, DEFAULT_ATLAS_URL_STATE);
+    assert.equal(parseAtlasUrl('?compact=1').compactSamePlane, false);
+    assert.equal(
+      serializeAtlasUrl({ ...DEFAULT_ATLAS_URL_STATE, compactSamePlane: true }),
+      '',
+    );
   });
 
   it('migrates v0.1 legacy view and neighborhood query params', () => {

@@ -110,7 +110,10 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
       setQuery('');
       setActiveIndex(0);
       dialog.showModal();
-      inputRef.current?.focus();
+      const raf = window.requestAnimationFrame(() => {
+        inputRef.current?.focus();
+      });
+      return () => window.cancelAnimationFrame(raf);
     } else if (!open && dialog.open) {
       dialog.close();
     }
@@ -199,7 +202,6 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
 
   function selectNode(node: GraphNode) {
     onSelectNode(node.id, NODE_KIND_TO_PLANE[node.kind]);
-    closeDialog();
   }
 
   function handleInputKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -322,14 +324,17 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
             No nodes match &ldquo;{query.trim()}&rdquo;. Try a concept, failure mode, or tool name.
           </div>
         ) : groups ? (
-          groups.map((group) => (
-            <div key={group.plane.id} role="presentation">
-              <div className="command-palette-group-label">
-                {group.plane.index} · {group.plane.label} ({group.items.length})
+          groups.map((group) => {
+            const groupLabelId = `${listboxId}-group-${group.plane.id}`;
+            return (
+              <div key={group.plane.id} role="group" aria-labelledby={groupLabelId}>
+                <div id={groupLabelId} className="command-palette-group-label">
+                  {group.plane.index} · {group.plane.label} ({group.items.length})
+                </div>
+                {group.items.map(renderResultItem)}
               </div>
-              {group.items.map(renderResultItem)}
-            </div>
-          ))
+            );
+          })
         ) : (
           flatResults.map(renderResultItem)
         )}

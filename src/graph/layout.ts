@@ -27,6 +27,7 @@ export interface PositionedGroup {
   visibleCount: number;
   totalCount: number;
   collapsedCount: number;
+  isCollapsed?: boolean;
 }
 
 export interface RoutedEdge {
@@ -547,17 +548,20 @@ function routeEdges(
       }
     }
 
-    // 2. Direct horizontal cubic (same row / facing edges)
-    if (!chosenPath && Math.abs(sc.x - dc.x) > 40) {
+    // 2. Direct horizontal cubic (same row / facing edges with true horizontal clearance)
+    if (!chosenPath) {
       const goingRight = dc.x >= sc.x;
-      const p0: Point = { x: goingRight ? sr.x + sr.width : sr.x, y: sc.y };
-      const p3: Point = { x: goingRight ? dr.x : dr.x + dr.width, y: dc.y };
-      const dx = (p3.x - p0.x) * 0.45;
-      const c1: Point = { x: p0.x + dx, y: p0.y };
-      const c2: Point = { x: p3.x - dx, y: p3.y };
-      if (isCubicClear(p0, c1, c2, p3, obstacles)) {
-        chosenPath = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} C ${c1.x.toFixed(1)} ${c1.y.toFixed(1)}, ${c2.x.toFixed(1)} ${c2.y.toFixed(1)}, ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`;
-        labelPt = evaluateCubic(p0, c1, c2, p3, 0.5);
+      const horizGap = goingRight ? dr.x - (sr.x + sr.width) : sr.x - (dr.x + dr.width);
+      if (horizGap > 16) {
+        const p0: Point = { x: goingRight ? sr.x + sr.width : sr.x, y: sc.y };
+        const p3: Point = { x: goingRight ? dr.x : dr.x + dr.width, y: dc.y };
+        const dx = (p3.x - p0.x) * 0.45;
+        const c1: Point = { x: p0.x + dx, y: p0.y };
+        const c2: Point = { x: p3.x - dx, y: p3.y };
+        if (isCubicClear(p0, c1, c2, p3, obstacles)) {
+          chosenPath = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} C ${c1.x.toFixed(1)} ${c1.y.toFixed(1)}, ${c2.x.toFixed(1)} ${c2.y.toFixed(1)}, ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`;
+          labelPt = evaluateCubic(p0, c1, c2, p3, 0.5);
+        }
       }
     }
 
@@ -853,6 +857,47 @@ export function layoutPlane(projection: PlaneProjection): PlaneLayout {
 
       cursorY += rowHeight + COMPACT_GROUP_GAP_Y;
     });
+
+    // Place slim collapsed group bars cleanly in centered rows below active groups
+    const collapsed = projection.collapsedGroups;
+    if (collapsed.length > 0) {
+      const barWidth = 248;
+      const barHeight = 40;
+      const barGapX = 16;
+      const barGapY = 12;
+      const barsPerRow = Math.min(3, Math.max(1, collapsed.length));
+      const barRows: CompactedGroup[][] = [];
+      for (let i = 0; i < collapsed.length; i += barsPerRow) {
+        barRows.push(collapsed.slice(i, i + barsPerRow));
+      }
+
+      let barY = cursorY - COMPACT_GROUP_GAP_Y + 24;
+      const spanWidth = Math.max(
+        maxRowWidth,
+        barsPerRow * barWidth + Math.max(0, barsPerRow - 1) * barGapX,
+      );
+
+      for (const bRow of barRows) {
+        const bRowWidth = bRow.length * barWidth + Math.max(0, bRow.length - 1) * barGapX;
+        let barX = CANVAS_PAD_X + (spanWidth - bRowWidth) / 2;
+        for (const cg of bRow) {
+          groups.push({
+            id: cg.id,
+            label: cg.label,
+            subtitle: cg.subtitle,
+            order: cg.order,
+            indexLabel: getGroupIndexLabel(projection.plane, cg),
+            rect: { x: barX, y: barY, width: barWidth, height: barHeight },
+            visibleCount: 0,
+            totalCount: cg.totalInGroup,
+            collapsedCount: cg.collapsedCount,
+            isCollapsed: true,
+          });
+          barX += barWidth + barGapX;
+        }
+        barY += barHeight + barGapY;
+      }
+    }
   } else if (projection.plane === 'foundations') {
     const columns = projection.expandedGroups;
     const measured = columns.map((g) =>
@@ -1001,7 +1046,7 @@ export function computeFitTransform(
   const safeH = Math.max(1, contentBounds.height);
 
   const rawScale = Math.min(availWidth / safeW, availHeight / safeH);
-  const scale = Math.min(1.15, Math.max(0.45, rawScale));
+  const scale = Math.min(1.15, Math.max(0.25, rawScale));
 
   const scaledW = safeW * scale;
   const scaledH = safeH * scale;

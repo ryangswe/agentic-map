@@ -33,7 +33,7 @@
   --ink-secondary-dark: #94a3b8;
   --ink-secondary-light: #475569;
 
-  --ink-muted-dark: #7b8ba3;
+  --ink-muted-dark: #8b9bb4;
   --ink-muted-light: #526075;
 
   /* Hairline & elevated borders */
@@ -68,7 +68,7 @@
   --plane-ecosystem-dark: #10b981;
   --plane-ecosystem-light: #059669;
   --entity-accent-dark: #34d399;
-  --entity-accent-light: #047857;
+  --entity-accent-light: #046c4e;
   --entity-soft-dark: #0f2c24;
   --entity-soft-light: #d1fae5;
   --entity-glow-dark: rgba(16, 185, 129, 0.26);

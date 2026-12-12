@@ -23,7 +23,7 @@ import {
 } from '../graph/layout.ts';
 import type { RoutedEdge, ViewportInsets, ViewportTransform } from '../graph/layout.ts';
 
-export const MIN_SCALE = 0.45;
+export const MIN_SCALE = 0.25;
 export const MAX_SCALE = 1.8;
 const BASE_GRID_SIZE = 24;
 const DRAG_THRESHOLD_PX = 5;
@@ -453,6 +453,25 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
       });
     }, [focusNodeId, hoveredEdgeId, layout.edges]);
 
+    const nodeMetricsById = useMemo(() => {
+      const map = new Map<
+        string,
+        { isWhitespace: boolean; crossCounts: ReturnType<typeof getNodeCrossPlaneCounts> }
+      >();
+      for (const item of layout.nodes) {
+        map.set(item.node.id, {
+          isWhitespace: isZeroToolWhitespace(item.node),
+          crossCounts: getNodeCrossPlaneCounts(item.node.id),
+        });
+      }
+      return map;
+    }, [layout.nodes]);
+
+    const otherPlanes = useMemo(
+      () => PLANES.filter((p) => p.id !== projection.plane),
+      [projection.plane],
+    );
+
     return (
       <main
         ref={stageRef}
@@ -478,7 +497,7 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
             {layout.groups.map((group) => (
               <section
                 key={group.id}
-                className="atlas-zone"
+                className={`atlas-zone ${group.isCollapsed ? 'is-collapsed' : ''}`}
                 aria-label={group.label}
                 style={{
                   left: `${group.rect.x}px`,
@@ -487,18 +506,31 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
                   height: `${group.rect.height}px`,
                 }}
               >
-                <div className="atlas-zone-header">
-                  <h2 className="atlas-zone-title">
-                    {projection.plane === 'foundations' && group.indexLabel
-                      ? group.indexLabel
-                      : group.label}
-                  </h2>
-                  <span className="atlas-zone-meta">
-                    {group.collapsedCount > 0
-                      ? `${group.visibleCount} of ${group.totalCount} · ${group.collapsedCount} unrelated collapsed`
-                      : `${group.totalCount} ${group.totalCount === 1 ? 'node' : 'nodes'}`}
-                  </span>
-                </div>
+                {group.isCollapsed ? (
+                  <>
+                    <h2 className="atlas-zone-title">
+                      {projection.plane === 'foundations' && group.indexLabel
+                        ? group.indexLabel
+                        : group.label}
+                    </h2>
+                    <span className="atlas-zone-meta">
+                      0 of {group.totalCount} · collapsed
+                    </span>
+                  </>
+                ) : (
+                  <div className="atlas-zone-header">
+                    <h2 className="atlas-zone-title">
+                      {projection.plane === 'foundations' && group.indexLabel
+                        ? group.indexLabel
+                        : group.label}
+                    </h2>
+                    <span className="atlas-zone-meta">
+                      {group.collapsedCount > 0
+                        ? `${group.visibleCount} of ${group.totalCount} · ${group.collapsedCount} unrelated collapsed`
+                        : `${group.totalCount} ${group.totalCount === 1 ? 'node' : 'nodes'}`}
+                    </span>
+                  </div>
+                )}
               </section>
             ))}
 
@@ -617,10 +649,13 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
 
               const matchesSpotlight = matchesFilters(node, domainFilter, '', beyondVibeOnly);
               const isDimmed = projection.dimmedNodeIds.has(node.id) || !matchesSpotlight;
-              const isWhitespace = isZeroToolWhitespace(node);
-              const crossCounts = getNodeCrossPlaneCounts(node.id);
-
-              const otherPlanes = PLANES.filter((p) => p.id !== projection.plane);
+              const metrics = nodeMetricsById.get(node.id);
+              const isWhitespace = metrics?.isWhitespace ?? false;
+              const crossCounts = metrics?.crossCounts ?? {
+                foundations: 0,
+                problems: 0,
+                ecosystem: 0,
+              };
 
               return (
                 <button

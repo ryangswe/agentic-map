@@ -28,7 +28,7 @@ export function ZoomLegendBar({
 
   return (
     <div className="atlas-bottom-right">
-      <div className="atlas-legend-pill" aria-label="Plane legend">
+      <div className="atlas-legend-pill" role="note" aria-label="Plane legend">
         {plane === 'foundations' && (
           <>
             <span className="legend-item">

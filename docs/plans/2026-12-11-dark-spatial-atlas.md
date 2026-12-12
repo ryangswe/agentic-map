@@ -1,7 +1,7 @@
 # Dark Spatial Atlas (v0.2)
 
 - **Date:** 2026-12-11
-- **Status:** In progress
+- **Status:** Done
 - **Branch:** `feat/dark-spatial-atlas`
 - **Source:** Owner-approved Stitch spatial atlas design spec (v0.2 rebuild)
 - **Owner time, total:** ~1.5 hours (0.5h upfront sign-off; 1.0h final live review & merge)
@@ -100,7 +100,7 @@ Decision record entry recorded in `docs/decisions.md` and `docs/decisions/archit
 
 ### T5 — Live Browser QA, Accessibility Audit, Fresh `reviewer` Pass & Closeout
 
-- **Status:** In progress
+- **Status:** Complete
 - **Depends on:** T4
 - **Objective:** Run full `/checkpoint`, inspect the running app in a real browser across desktop (`1440×900`, `1280×800`) and mobile (`390×844`) viewports (plus light mode), run a fresh `reviewer` pass against this plan and `git diff main...HEAD`, fix any Critical/Major findings (reproducing first), re-run final `/checkpoint`, and compress execution log into `## Completion summary` for owner merge review.
 - **Success criteria:**
@@ -134,9 +134,42 @@ T2 and T3 run concurrently after T1 commits the shared schema, grouping metadata
 
 ## Completion summary
 
-- **Delivered:** <pending>
-- **Deviations from the approved plan:** None
-- **Follow-ups:** None
-- **Review:** <pending>
-- **Checks:** <pending>
+- **Delivered:** Rebuilt `agentic-map` v0.2 on branch `feat/dark-spatial-atlas` (ready for owner review & merge into `main`): dark-first Obsidian 3-plane Spatial Atlas (`01 · Foundations`, `02 · Problems`, `03 · Ecosystem`), explicit `problemGroup`/`ecosystemGroup` schema contract + validator enforcement, pure compaction/URL/layout/corridor-routing engine (`src/graph/*`) with 18 native Node unit tests, custom pan/zoom `SpatialCanvas` with preserved & collapsed group bars, minimal floating HUD (`TopBar`, `LayerStack`, `ScopePill`, `ZoomLegendBar`), `⌘K` native `<dialog>` `CommandPalette`, floating frosted `NodeInspector` with `Relation to <anchor>` and `Focus map on this node` pivot, bundled variable `Inter` + `JetBrains Mono` fonts, and updated decisions record (`docs/decisions.md` & `docs/decisions/architecture.md`) and `AGENTS.md`.
+- **Deviations from the approved plan:**
+  - Wrapped `TopBar` and `ScopePill` in a `pointer-events: none` `.atlas-top-stack` flex wrapper instead of fixed top pixel offsets to prevent HUD overlap at narrow desktop widths.
+  - Lowered `MIN_SCALE` in `computeFitTransform` and `SpatialCanvas` from `0.45` to `0.25` after mobile browser QA showed `0.45` clipped the 5-column Foundations plane horizontally at `390×844`.
+- **Follow-ups:** Expand graph content past 35 nodes as editorial research grows; add semantic zoom / regional cluster collapse when any single plane passes ~40–50 nodes.
+- **Review:** Independent `reviewer` (`CHANGES_REQUIRED`) surfaced 4 Major findings and 7 Minor items, and live browser QA caught a `CommandPalette` `Enter`-key focus-return reopen bug plus mobile HUD overlap/min-zoom clipping. All Critical/Major findings and Minor polish items were reproduced, fixed, and re-verified:
+  - Collapsed group bars (`layoutPlane` + `SpatialCanvas` + `tests/layout.test.ts` invariant assertions)
+  - `CommandPalette` `Enter` close fix + `LegendDialog` → `⌘K` focus transfer fix (verified live)
+  - Mobile `390×844` bottom HUD clearance (`12.73px` gap, zero truncation) and `25%` fit zoom showing all 5 Foundations columns (verified live)
+  - `computeFitTransform` translation-bounds test assertions across `1440×900`, `1280×800` (with open drawer), and `390×844`
+  - Minor polish: `NodeInspector` unambiguous relation subject, StrictMode-pure `handleAnchorBack`, `routeEdges` Case 2 horizontal clearance guard, `?compact=1` orphan guard, narrow-desktop TopBar single-row tightening, hover contrast >= 4.5:1, ARIA polish, memoized per-node metrics, `AGENTS.md` update, and `package.json` bump to `0.2.0`.
+- **Checks:**
+  ```text
+  $ npm run typecheck
+  exit 0
+  > tsc -b --noEmit
+
+  $ npm test
+  exit 0
+  # tests 18 | suites 4 | pass 18 | fail 0
+
+  $ npm run validate:graph
+  exit 0
+  Graph check: 35 nodes (12 concepts, 11 problems, 12 entities), 61 edges.
+  Graph validation PASSED.
+
+  $ npm run validate:workflow
+  exit 0
+  workflow check: all passed
+
+  $ npm run build
+  exit 0
+  ✓ 1651 modules transformed.
+  dist/assets/index-PVzX7M-f.css  50.65 kB │ gzip: 11.17 kB
+  dist/assets/index-IQnK1S6V.js  337.34 kB │ gzip: 105.37 kB
+
+  Live check: http://localhost:5174/ inspected in real browser across 1440×900, 1280×800 (Dark + Light), and 390×844 — 0 console errors, 0 failed network requests, all 6 interaction flows and 4 fix re-verifications PASSED.
+  ```
 - **Missed by:** n/a
