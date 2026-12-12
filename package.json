@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b --noEmit",
     "validate:graph": "node scripts/validate-graph.ts",
-    "check": "npm run typecheck && npm run validate:graph && npm run build",
+    "validate:workflow": "python3 .agent-workflow/check.py",
+    "check": "npm run typecheck && npm run validate:graph && npm run validate:workflow && npm run build",
     "preview": "vite preview"
   },
   "dependencies": {

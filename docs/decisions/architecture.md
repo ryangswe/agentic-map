@@ -1,0 +1,44 @@
+# Decisions — Architecture & scope
+
+Full rationale for this theme's decisions, newest first. The lean, auto-loaded index is
+`docs/decisions.md`.
+
+---
+
+## 2026-11-28 — Modeled data as a flat typed property graph decoupled from visual projections
+
+**Status:** live, indexed
+
+**Context.** The agentic computing landscape has concepts (abstractions/primitives), real-world
+failure modes and economic problems, and commercial/open-source entities. Many entities span
+multiple architectural layers, solve one problem while exposing another (e.g., coding agents
+solving execution while exposing review/verification gaps), and connect to problems across domains.
+
+**Decision.** Model the underlying dataset in `src/graph/schema.ts` and `src/data/` as a flat typed
+property graph with three node kinds (`concept`, `problem`, `entity`) and sparse, intentionally
+unforced typed edges (`depends_on`, `breaks_at`, `causes`, `implements`, `targets`, `exposes`,
+`integrates_with`, `competes_with`), verified deterministically by `scripts/validate-graph.ts`.
+Render four curated projections (`ConceptMapView`, `FaultLinesView`, `NeighborhoodView`,
+`EcosystemView`) over that single graph.
+
+**Rejected.** A rigid 3-plane tree or strict layered hierarchy, which forces artificial one-to-one
+mappings for many-to-many tools and problems and hides trade-offs where solving one gap exposes
+another.
+
+---
+
+## 2026-11-28 — Scoped architecture to general agentic computing with domain filter lenses
+
+**Status:** live, indexed
+
+**Context.** Software engineering agents currently have the richest ecosystem and clearest failure
+modes, but the underlying primitives (tool use, memory, sandboxing, verification, orchestration)
+apply across personal and enterprise agentic computing as well.
+
+**Decision.** Scope the schema and UI to general agentic computing with first-class domain filter
+lenses (`universal`, `swe`, `personal`, `enterprise`), while seeding v1 deepest on SWE and
+universal cross-cutting gaps where editorial signal is highest.
+
+**Rejected.** Restricting the data model exclusively to SWE coding agents (would require a breaking
+schema redesign later) or trying to seed every vertical thinly at v1 (would dilute the zero-hype
+editorial standard).

@@ -1,0 +1,33 @@
+{
+  "agent-workflow": {
+    "PreToolUse": [
+      {
+        "matcher": "create_file|edit_file|multi_replace_file_content|replace_file_content|write_file|write_to_file|read_file|run_command|view_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "r=\"$(git rev-parse --show-toplevel 2>/dev/null)\" && f=\"$r/.agent-workflow/hooks/guard-default-branch.py\" && [ -f \"$f\" ] && command -v python3 >/dev/null 2>&1 && exec python3 \"$f\" --format antigravity; echo '{\"decision\": \"allow\"}'",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "create_file|edit_file|multi_replace_file_content|replace_file_content|write_file|write_to_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "r=\"$(git rev-parse --show-toplevel 2>/dev/null)\" && f=\"$r/.agent-workflow/hooks/stop-checks.py\" && [ -f \"$f\" ] && command -v python3 >/dev/null 2>&1 && exec python3 \"$f\" baseline --format antigravity; echo '{\"decision\": \"allow\"}'",
+            "timeout": 180
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "r=\"$(git rev-parse --show-toplevel 2>/dev/null)\" && f=\"$r/.agent-workflow/hooks/stop-checks.py\" && [ -f \"$f\" ] && command -v python3 >/dev/null 2>&1 && exec python3 \"$f\" stop --format antigravity; echo '{\"decision\": \"allow\"}'",
+        "timeout": 180
+      }
+    ]
+  }
+}
