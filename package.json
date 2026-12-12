@@ -10,7 +10,7 @@
     "test": "node --test tests/*.test.ts",
     "validate:graph": "node scripts/validate-graph.ts",
     "validate:workflow": "python3 .agent-workflow/check.py",
-    "check": "npm run typecheck && npm run validate:graph && npm run validate:workflow && npm run build",
+    "check": "npm run typecheck && npm test && npm run validate:graph && npm run validate:workflow && npm run build",
     "preview": "vite preview"
   },
   "dependencies": {

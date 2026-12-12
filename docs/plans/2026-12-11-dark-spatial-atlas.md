@@ -51,7 +51,7 @@ Decision record entry recorded in `docs/decisions.md` and `docs/decisions/archit
 
 ### T2 — Graph Compaction Engine, URL State, Deterministic Spatial Layout & Unit Tests
 
-- **Status:** Pending
+- **Status:** Complete
 - **Depends on:** T1
 - **Objective:** Implement pure TypeScript modules for: (a) updated `matchesFilters` supporting `universal`-inclusive domain lenses + `beyondVibeOnly` spotlight (including Ecosystem 1-hop propagation) + keyword matching (`src/graph/queries.ts`); (b) anchor-compacted cross-plane and same-plane projection engine (`src/graph/compaction.ts`) computing live Layer Stack badges, collapsed vs. expanded groups (`X of Y · Z unrelated collapsed`), typed `RelationBadge[]` relative to `anchorId`, intra-plane edges among connected nodes, and `getAnchorRelation(nodeId, anchorId)`; (c) URL state parser/serializer (`src/graph/urlState.ts`) handling `plane`, `anchor`, `inspect`, `domain`, `lens` + legacy v0.1 `?view`/`?node` migration; (d) deterministic spatial layout & corridor SVG edge router (`src/graph/layout.ts`) computing non-overlapping group rects, collapsed bars, title-only node rects, edge paths routed around cards, and bounding boxes for `Fit` zoom; and (e) full `node --test` suites in `tests/`.
 - **Success criteria:**
@@ -65,7 +65,7 @@ Decision record entry recorded in `docs/decisions.md` and `docs/decisions/archit
 
 ### T3 — Obsidian Design System, Typography, Frosted Modals, Command Palette & Field Manual Drawer
 
-- **Status:** Pending
+- **Status:** Complete
 - **Depends on:** T1
 - **Objective:** Rebuild `index.html`, `src/styles/tokens.css`, `src/styles/app.css`, `src/main.tsx`, `ThemeToggle.tsx`, `LegendDialog.tsx`, `NodeInspector.tsx`, and create `CommandPalette.tsx` (`<dialog>`):
   - Dark-first Obsidian palette (`#090C12` canvas + radial dot grid, `#0F141E` @ 80% + `backdrop-filter: blur(14px)` frosted HUD panels, crisp hairline borders, plane accents `#6366F1` indigo / `#F43F5E` coral / `#10B981` emerald, `@fontsource-variable/inter` + `@fontsource-variable/jetbrains-mono`), plus calibrated optional light-mode tokens.
@@ -84,7 +84,7 @@ Decision record entry recorded in `docs/decisions.md` and `docs/decisions/archit
 
 ### T4 — Custom Pan/Zoom Spatial Canvas, Floating HUD & App Integration
 
-- **Status:** Pending
+- **Status:** Complete
 - **Depends on:** T2, T3
 - **Objective:** Merge T2 and T3 onto `feat/dark-spatial-atlas`, then implement:
   - `src/components/SpatialCanvas.tsx`: CSS `transform: translate3d(tx, ty, 0) scale(z)` viewport with synced dot-grid background, pointer drag (5px threshold so pan never clears anchor on click), wheel/trackpad zoom around cursor, smooth `Fit` framing respecting open right-side drawer and HUD margins, preserved group containers + collapsed group bars (`X of Y · N unrelated collapsed`), title-only compact nodes (status dot/pill, `shortLabel`, cross-plane depth pips, `0 tools` dashed coral border/micro-tag on unsolved zero-target problems, relation pills when cross-plane compacted), SVG edges + directional markers + hovered/anchored edge labels, and honest `0 linked` empty state with `View full <plane>` CTA.
@@ -100,7 +100,7 @@ Decision record entry recorded in `docs/decisions.md` and `docs/decisions/archit
 
 ### T5 — Live Browser QA, Accessibility Audit, Fresh `reviewer` Pass & Closeout
 
-- **Status:** Pending
+- **Status:** In progress
 - **Depends on:** T4
 - **Objective:** Run full `/checkpoint`, inspect the running app in a real browser across desktop (`1440×900`, `1280×800`) and mobile (`390×844`) viewports (plus light mode), run a fresh `reviewer` pass against this plan and `git diff main...HEAD`, fix any Critical/Major findings (reproducing first), re-run final `/checkpoint`, and compress execution log into `## Completion summary` for owner merge review.
 - **Success criteria:**
