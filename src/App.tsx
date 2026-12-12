@@ -1,378 +1,319 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
-import {
-  AlertTriangle,
-  Compass,
-  HelpCircle,
-  Layers,
-  Network,
-  Search,
-  Sparkles,
-  X,
-} from 'lucide-react';
-import { DOMAINS } from './graph/schema.ts';
-import type { DomainId } from './graph/schema.ts';
-import { GRAPH_STATS, getNodeById } from './graph/queries.ts';
-import { ConceptMapView } from './components/ConceptMapView.tsx';
-import { FaultLinesView } from './components/FaultLinesView.tsx';
-import { NeighborhoodView } from './components/NeighborhoodView.tsx';
-import { EcosystemView } from './components/EcosystemView.tsx';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { NODE_KIND_TO_PLANE, PLANES } from './graph/schema.ts';
+import type { DomainId, PlaneId } from './graph/schema.ts';
+import { getNodeById } from './graph/queries.ts';
+import { getAnchorRelationsForNode, projectPlane } from './graph/compaction.ts';
+import { parseAtlasUrl, serializeAtlasUrl } from './graph/urlState.ts';
+import { TopBar } from './components/TopBar.tsx';
+import { LayerStack } from './components/LayerStack.tsx';
+import { ScopePill } from './components/ScopePill.tsx';
+import { ZoomLegendBar } from './components/ZoomLegendBar.tsx';
+import { MAX_SCALE, MIN_SCALE, SpatialCanvas } from './components/SpatialCanvas.tsx';
+import type { SpatialCanvasHandle } from './components/SpatialCanvas.tsx';
 import { NodeInspector } from './components/NodeInspector.tsx';
+import { CommandPalette } from './components/CommandPalette.tsx';
 import { LegendDialog } from './components/LegendDialog.tsx';
-import { ThemeToggle } from './components/ThemeToggle.tsx';
 
-type ViewId = 'concepts' | 'faults' | 'neighborhood' | 'ecosystem';
-
-const VIEW_TABS: {
-  id: ViewId;
-  label: string;
-  count?: number;
-  icon: typeof Layers;
-}[] = [
-  { id: 'concepts', label: 'Concept Map', count: GRAPH_STATS.concepts, icon: Layers },
-  { id: 'faults', label: 'Fault Lines', count: GRAPH_STATS.problems, icon: AlertTriangle },
-  { id: 'neighborhood', label: 'Neighborhood', icon: Compass },
-  { id: 'ecosystem', label: 'Ecosystem', count: GRAPH_STATS.entities, icon: Network },
-];
-
-function parseInitialState(): {
-  view: ViewId;
-  nodeId: string;
-  domain: DomainId | 'all';
-  beyondVibe: boolean;
-} {
-  const params = new URLSearchParams(window.location.search);
-  const rawView = params.get('view');
-  const view: ViewId =
-    rawView === 'concepts' ||
-    rawView === 'faults' ||
-    rawView === 'neighborhood' ||
-    rawView === 'ecosystem'
-      ? rawView
-      : 'concepts';
-
-  const rawNode = params.get('node');
-  const nodeId = rawNode && getNodeById(rawNode) ? rawNode : 'behavioral-verification';
-
-  const rawDomain = params.get('domain');
-  const domain: DomainId | 'all' =
-    rawDomain === 'universal' ||
-    rawDomain === 'swe' ||
-    rawDomain === 'personal' ||
-    rawDomain === 'enterprise'
-      ? rawDomain
-      : 'all';
-
-  const beyondVibe = params.get('lens') === 'beyond-vibe';
-
-  return { view, nodeId, domain, beyondVibe };
-}
+const PLANE_BY_ID = new Map(PLANES.map((p) => [p.id, p]));
 
 export function App() {
-  const initial = useRef(parseInitialState()).current;
+  const [initialState] = useState(() => parseAtlasUrl(window.location.search));
 
-  const [view, setView] = useState<ViewId>(initial.view);
-  const [selectedId, setSelectedId] = useState<string | null>(initial.nodeId);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [neighborhoodCenter, setNeighborhoodCenter] = useState<string>(initial.nodeId);
-  const [traversalHistory, setTraversalHistory] = useState<string[]>([initial.nodeId]);
-  const [domainFilter, setDomainFilter] = useState<DomainId | 'all'>(initial.domain);
-  const [beyondVibeOnly, setBeyondVibeOnly] = useState<boolean>(initial.beyondVibe);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [plane, setPlane] = useState<PlaneId>(initialState.plane);
+  const [anchorId, setAnchorId] = useState<string | null>(initialState.anchorId);
+  const [inspectedId, setInspectedId] = useState<string | null>(initialState.inspectedId);
+  const [anchorHistory, setAnchorHistory] = useState<string[]>(
+    initialState.anchorId ? [initialState.anchorId] : [],
+  );
+  const [domain, setDomain] = useState<DomainId | 'all'>(initialState.domain);
+  const [beyondVibeOnly, setBeyondVibeOnly] = useState<boolean>(initialState.beyondVibeOnly);
+  const [compactSamePlane, setCompactSamePlane] = useState<boolean>(initialState.compactSamePlane);
+
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
+  const [canvasScale, setCanvasScale] = useState(1);
 
-  const searchInputId = useId();
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const canvasRef = useRef<SpatialCanvasHandle>(null);
 
-  const selectedNode = getNodeById(selectedId) ?? null;
+  const anchorNode = getNodeById(anchorId) ?? null;
+  const inspectedNode = getNodeById(inspectedId) ?? null;
+  const inspectorOpen = inspectedNode !== null;
 
-  // Keep URL query params and document.title in sync for bookmarking/sharing
+  const projection = useMemo(
+    () => projectPlane(plane, anchorId, compactSamePlane),
+    [plane, anchorId, compactSamePlane],
+  );
+
+  const anchorRelations = useMemo(() => {
+    if (!anchorNode || !inspectedNode || anchorNode.id === inspectedNode.id) return [];
+    return getAnchorRelationsForNode(inspectedNode.id, anchorNode.id);
+  }, [anchorNode, inspectedNode]);
+
+  // Sync URL query params and document.title
   useEffect(() => {
-    const params = new URLSearchParams();
-    params.set('view', view);
-    if (selectedId) params.set('node', selectedId);
-    if (domainFilter !== 'all') params.set('domain', domainFilter);
-    if (beyondVibeOnly) params.set('lens', 'beyond-vibe');
+    const qs = serializeAtlasUrl({
+      plane,
+      anchorId,
+      inspectedId,
+      domain,
+      beyondVibeOnly,
+      compactSamePlane,
+    });
+    const nextUrl = `${window.location.pathname}${qs}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (nextUrl !== currentUrl) {
+      window.history.replaceState(null, '', nextUrl);
+    }
 
-    const nextUrl = `${window.location.pathname}?${params.toString()}`;
-    window.history.replaceState(null, '', nextUrl);
+    const planeMeta = PLANE_BY_ID.get(plane);
+    const planeTitle = planeMeta ? `${planeMeta.index} ${planeMeta.label}` : plane;
+    if (inspectedNode) {
+      document.title = `${inspectedNode.shortLabel} · ${planeTitle} | Agentic Computing Map`;
+    } else if (anchorNode) {
+      document.title = `Scoped: ${anchorNode.shortLabel} · ${planeTitle} | Agentic Computing Map`;
+    } else {
+      document.title = `${planeTitle} | Agentic Computing Map`;
+    }
+  }, [
+    anchorId,
+    anchorNode,
+    beyondVibeOnly,
+    compactSamePlane,
+    domain,
+    inspectedId,
+    inspectedNode,
+    plane,
+  ]);
 
-    const activeTabLabel = VIEW_TABS.find((t) => t.id === view)?.label ?? 'Map';
-    document.title = selectedNode
-      ? `${selectedNode.shortLabel} · ${activeTabLabel} | Agentic Computing Map`
-      : `${activeTabLabel} | Agentic Computing Map`;
-  }, [view, selectedId, domainFilter, beyondVibeOnly, selectedNode]);
-
-  // Global "/" shortcut to focus search
+  // Support browser back/forward navigation
   useEffect(() => {
-    const onKeyDown = (e: globalThis.KeyboardEvent) => {
-      if (
-        e.key === '/' &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        document.activeElement?.tagName !== 'INPUT' &&
-        document.activeElement?.tagName !== 'TEXTAREA'
-      ) {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-      }
+    const onPopState = () => {
+      const parsed = parseAtlasUrl(window.location.search);
+      setPlane(parsed.plane);
+      setAnchorId(parsed.anchorId);
+      setInspectedId(parsed.inspectedId);
+      setAnchorHistory(parsed.anchorId ? [parsed.anchorId] : []);
+      setDomain(parsed.domain);
+      setBeyondVibeOnly(parsed.beyondVibeOnly);
+      setCompactSamePlane(parsed.compactSamePlane);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  function handleSelectNode(nodeId: string) {
-    setSelectedId(nodeId);
-    setInspectorOpen(true);
-    if (view === 'neighborhood') {
-      handleNavigateNeighborhood(nodeId);
+  const handleClearScope = useCallback(() => {
+    setAnchorId(null);
+    setInspectedId(null);
+    setAnchorHistory([]);
+    setCompactSamePlane(false);
+  }, []);
+
+  // Global keyboard shortcuts: ⌘K / Ctrl+K, /, Esc
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput =
+        target !== null &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setLegendOpen(false);
+        setPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !inInput && !legendOpen) {
+        e.preventDefault();
+        setPaletteOpen(true);
+        return;
+      }
+
+      if (e.key === 'Escape' && !paletteOpen && !legendOpen && !e.defaultPrevented) {
+        if (inspectedId && anchorId && inspectedId !== anchorId) {
+          setInspectedId(null);
+        } else if (anchorId !== null || inspectedId !== null) {
+          handleClearScope();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [anchorId, handleClearScope, inspectedId, legendOpen, paletteOpen]);
+
+  const handleCanvasNodeClick = useCallback(
+    (nodeId: string) => {
+      const isCrossPlaneCompacted =
+        anchorNode !== null && NODE_KIND_TO_PLANE[anchorNode.kind] !== plane;
+
+      if (isCrossPlaneCompacted) {
+        // Edge Case #1: 1-click inspects inside cross-plane compacted view without changing anchor
+        setInspectedId(nodeId);
+        return;
+      }
+
+      setAnchorId(nodeId);
+      setInspectedId(nodeId);
+      setAnchorHistory((prev) => (prev[prev.length - 1] === nodeId ? prev : [...prev, nodeId]));
+    },
+    [anchorNode, plane],
+  );
+
+  const handleFocusAnchor = useCallback((nodeId: string) => {
+    const target = getNodeById(nodeId);
+    if (!target) return;
+    setAnchorId(nodeId);
+    setInspectedId(nodeId);
+    setPlane(NODE_KIND_TO_PLANE[target.kind]);
+    setCompactSamePlane(false);
+    setAnchorHistory((prev) => (prev[prev.length - 1] === nodeId ? prev : [...prev, nodeId]));
+  }, []);
+
+  const handleAnchorBack = useCallback(() => {
+    if (anchorHistory.length <= 1) return;
+    const next = anchorHistory.slice(0, -1);
+    const prevAnchorId = next[next.length - 1];
+    const prevNode = getNodeById(prevAnchorId);
+    setAnchorHistory(next);
+    setAnchorId(prevAnchorId);
+    setInspectedId(prevAnchorId);
+    setCompactSamePlane(false);
+    if (prevNode) {
+      setPlane(NODE_KIND_TO_PLANE[prevNode.kind]);
     }
-  }
+  }, [anchorHistory]);
 
-  function handleNavigateNeighborhood(nodeId: string) {
-    setNeighborhoodCenter(nodeId);
-    setSelectedId(nodeId);
-    setInspectorOpen(true);
-    setTraversalHistory((prev) =>
-      prev[prev.length - 1] === nodeId ? prev : [...prev, nodeId],
-    );
-  }
+  const handleJumpToNode = useCallback(
+    (targetId: string, targetPlane: PlaneId) => {
+      const target = getNodeById(targetId);
+      if (!target) return;
 
-  function handleExploreNeighborhood(nodeId: string) {
-    setView('neighborhood');
-    handleNavigateNeighborhood(nodeId);
-  }
+      if (anchorId) {
+        const isConnectedToAnchor =
+          targetId === anchorId || getAnchorRelationsForNode(targetId, anchorId).length > 0;
+        if (isConnectedToAnchor) {
+          setPlane(targetPlane);
+          setInspectedId(targetId);
+          return;
+        }
+      }
 
-  function handleNeighborhoodBack() {
-    setTraversalHistory((prev) => {
-      if (prev.length <= 1) return prev;
-      const next = prev.slice(0, -1);
-      const target = next[next.length - 1];
-      setNeighborhoodCenter(target);
-      setSelectedId(target);
-      return next;
+      // Target is unrelated to current anchor (e.g. 2nd-hop jump): pivot cleanly so it's visible
+      setPlane(targetPlane);
+      setAnchorId(targetId);
+      setInspectedId(targetId);
+      setCompactSamePlane(false);
+      setAnchorHistory((prev) => (prev[prev.length - 1] === targetId ? prev : [...prev, targetId]));
+    },
+    [anchorId],
+  );
+
+  const handlePaletteSelectNode = useCallback((nodeId: string, targetPlane: PlaneId) => {
+    setPlane(targetPlane);
+    setAnchorId(nodeId);
+    setInspectedId(nodeId);
+    setCompactSamePlane(false);
+    setAnchorHistory((prev) => (prev[prev.length - 1] === nodeId ? prev : [...prev, nodeId]));
+    setPaletteOpen(false);
+    window.requestAnimationFrame(() => {
+      document.getElementById('main-content')?.focus();
     });
-  }
+  }, []);
 
-  function handleTabKeyDown(e: KeyboardEvent<HTMLButtonElement>, idx: number) {
-    if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      const nextIdx = (idx + 1) % VIEW_TABS.length;
-      setView(VIEW_TABS[nextIdx].id);
-      tabRefs.current[nextIdx]?.focus();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      const prevIdx = (idx - 1 + VIEW_TABS.length) % VIEW_TABS.length;
-      setView(VIEW_TABS[prevIdx].id);
-      tabRefs.current[prevIdx]?.focus();
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      setView(VIEW_TABS[0].id);
-      tabRefs.current[0]?.focus();
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      const last = VIEW_TABS.length - 1;
-      setView(VIEW_TABS[last].id);
-      tabRefs.current[last]?.focus();
-    }
-  }
+  const handleSelectPlane = useCallback((nextPlane: PlaneId) => {
+    setPlane(nextPlane);
+  }, []);
 
   return (
-    <div className="app-shell">
+    <div className={`atlas-viewport ${inspectorOpen ? 'has-inspector' : ''}`}>
       <a href="#main-content" className="skip-link visually-hidden">
-        Skip to map content
+        Skip to spatial map canvas
       </a>
 
-      <header className="app-header">
-        <div className="brand-block">
-          <h1 className="brand-title">
-            <span className="brand-mark" aria-hidden="true">
-              AG
-            </span>
-            Agentic Computing Map
-          </h1>
-          <p className="brand-subtitle">
-            Typed knowledge graph · Concepts, open fault lines &amp; ecosystem reality
-          </p>
-        </div>
+      <div className="atlas-top-stack">
+        <TopBar
+          domain={domain}
+          onChangeDomain={setDomain}
+          beyondVibeOnly={beyondVibeOnly}
+          onToggleBeyondVibe={() => setBeyondVibeOnly((prev) => !prev)}
+          onOpenSearch={() => {
+            setLegendOpen(false);
+            setPaletteOpen(true);
+          }}
+          onOpenLegend={() => {
+            setPaletteOpen(false);
+            setLegendOpen(true);
+          }}
+        />
 
-        <div className="header-actions">
-          <span className="stat-pill">
-            {GRAPH_STATS.concepts} concepts · {GRAPH_STATS.unsolvedProblems} unsolved gaps ·{' '}
-            {GRAPH_STATS.edges} typed edges
-          </span>
-
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setLegendOpen(true)}
-          >
-            <HelpCircle size={15} aria-hidden="true" />
-            <span>How it works</span>
-          </button>
-
-          <ThemeToggle />
-        </div>
-      </header>
-
-      <div className="toolbar-band">
-        <nav aria-label="Map projections">
-          <div className="view-tabs" role="tablist" aria-label="Graph views">
-            {VIEW_TABS.map((tab, idx) => {
-              const Icon = tab.icon;
-              const isSelected = view === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  ref={(el) => {
-                    tabRefs.current[idx] = el;
-                  }}
-                  type="button"
-                  role="tab"
-                  id={`tab-${tab.id}`}
-                  aria-selected={isSelected}
-                  aria-controls={`panel-${tab.id}`}
-                  tabIndex={isSelected ? 0 : -1}
-                  className="view-tab"
-                  onClick={() => setView(tab.id)}
-                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                >
-                  <Icon size={15} aria-hidden="true" />
-                  <span>{tab.label}</span>
-                  {tab.count !== undefined && <span className="tab-count">{tab.count}</span>}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-
-        <div className="filter-controls">
-          {view !== 'neighborhood' && (
-            <>
-              <div className="pill-group" role="group" aria-label="Domain filter">
-                <button
-                  type="button"
-                  className="filter-pill"
-                  aria-pressed={domainFilter === 'all'}
-                  onClick={() => setDomainFilter('all')}
-                >
-                  All
-                </button>
-                {DOMAINS.map((domain) => (
-                  <button
-                    key={domain.id}
-                    type="button"
-                    className="filter-pill"
-                    aria-pressed={domainFilter === domain.id}
-                    onClick={() => setDomainFilter(domain.id)}
-                  >
-                    {domain.shortLabel}
-                  </button>
-                ))}
-              </div>
-
-              {(view === 'concepts' || view === 'faults') && (
-                <button
-                  type="button"
-                  className="filter-pill vibe-pill"
-                  aria-pressed={beyondVibeOnly}
-                  onClick={() => setBeyondVibeOnly((prev) => !prev)}
-                >
-                  <Sparkles size={13} aria-hidden="true" />
-                  <span>Beyond vibe coding</span>
-                </button>
-              )}
-
-              <div className="search-wrap">
-                <label htmlFor={searchInputId} className="visually-hidden">
-                  Filter nodes by keyword
-                </label>
-                <Search size={14} className="search-icon" aria-hidden="true" />
-                <input
-                  ref={searchInputRef}
-                  id={searchInputId}
-                  type="search"
-                  className="search-input"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter (/ to focus)…"
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    className="search-clear"
-                    aria-label="Clear filter"
-                    onClick={() => setSearchQuery('')}
-                  >
-                    <X size={14} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className={`workspace-grid ${inspectorOpen ? '' : 'inspector-closed'}`}>
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="stage-pane"
-          role="tabpanel"
-          aria-labelledby={`tab-${view}`}
-        >
-          {view === 'concepts' && (
-            <ConceptMapView
-              selectedId={selectedId}
-              domainFilter={domainFilter}
-              searchQuery={searchQuery}
-              beyondVibeOnly={beyondVibeOnly}
-              onSelectNode={handleSelectNode}
-            />
-          )}
-
-          {view === 'faults' && (
-            <FaultLinesView
-              selectedId={selectedId}
-              domainFilter={domainFilter}
-              searchQuery={searchQuery}
-              beyondVibeOnly={beyondVibeOnly}
-              onSelectNode={handleSelectNode}
-            />
-          )}
-
-          {view === 'neighborhood' && (
-            <NeighborhoodView
-              centerId={neighborhoodCenter}
-              history={traversalHistory}
-              onNavigateNode={handleNavigateNeighborhood}
-              onGoBack={handleNeighborhoodBack}
-            />
-          )}
-
-          {view === 'ecosystem' && (
-            <EcosystemView
-              selectedId={selectedId}
-              domainFilter={domainFilter}
-              searchQuery={searchQuery}
-              onSelectNode={handleSelectNode}
-            />
-          )}
-        </main>
-
-        {inspectorOpen && (
-          <NodeInspector
-            node={selectedNode}
-            onSelectNode={handleSelectNode}
-            onExploreNeighborhood={handleExploreNeighborhood}
-            onClose={() => setInspectorOpen(false)}
+        {anchorNode && (
+          <ScopePill
+            anchorNode={anchorNode}
+            projection={projection}
+            anchorHistory={anchorHistory}
+            compactSamePlane={compactSamePlane}
+            onToggleCompactSamePlane={() => setCompactSamePlane((prev) => !prev)}
+            onBack={handleAnchorBack}
+            onClear={handleClearScope}
           />
         )}
       </div>
 
+      <SpatialCanvas
+        ref={canvasRef}
+        projection={projection}
+        anchorNode={anchorNode}
+        inspectedId={inspectedId}
+        domainFilter={domain}
+        beyondVibeOnly={beyondVibeOnly}
+        compactSamePlane={compactSamePlane}
+        inspectorOpen={inspectorOpen}
+        onSelectNode={handleCanvasNodeClick}
+        onClearScope={handleClearScope}
+        onScaleChange={setCanvasScale}
+      />
+
+      <LayerStack
+        activePlane={plane}
+        anchorId={anchorId}
+        onSelectPlane={handleSelectPlane}
+      />
+
+      <ZoomLegendBar
+        plane={plane}
+        scale={canvasScale}
+        minScale={MIN_SCALE}
+        maxScale={MAX_SCALE}
+        onZoomIn={() => canvasRef.current?.zoomIn()}
+        onZoomOut={() => canvasRef.current?.zoomOut()}
+        onResetZoom={() => canvasRef.current?.resetZoom()}
+        onFit={() => canvasRef.current?.fitToScreen()}
+      />
+
+      {inspectedNode && (
+        <NodeInspector
+          node={inspectedNode}
+          onSelectNode={handleCanvasNodeClick}
+          onClose={() => setInspectedId(null)}
+          anchorNode={anchorNode}
+          anchorRelations={anchorRelations}
+          onFocusAnchor={handleFocusAnchor}
+          onJumpToNode={handleJumpToNode}
+        />
+      )}
+
       <LegendDialog open={legendOpen} onClose={() => setLegendOpen(false)} />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onSelectNode={handlePaletteSelectNode}
+      />
     </div>
   );
 }

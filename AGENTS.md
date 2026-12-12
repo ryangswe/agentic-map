@@ -1,15 +1,16 @@
 # Agentic Computing Map
 
-An opinionated, zero-hype interactive reference map of the agentic computing landscape, modeled as a **typed property graph** (`concept`, `problem`, `entity` nodes + sparse typed edges) rendered through **multiple curated views** (Concept Map, Fault Lines, Neighborhood Explorer, Ecosystem Directory). Built in public with Vite, React, and TypeScript, and shared across Antigravity and Claude Code (`CLAUDE.md` imports `@AGENTS.md`).
+An opinionated, zero-hype interactive reference map of the agentic computing landscape, modeled as a **typed property graph** (`concept`, `problem`, `entity` nodes + sparse typed edges) rendered as a dark-first **3-plane Spatial Atlas** (`01 · Foundations`, `02 · Problems`, `03 · Ecosystem`) with anchor-compacted cross-plane navigation. Built in public with Vite, React, and TypeScript, and shared across Antigravity and Claude Code (`CLAUDE.md` imports `@AGENTS.md`).
 
 ## Layout
 
-- `src/graph/schema.ts` — Shared graph contract (`GraphNode`, `GraphEdge`, `EdgeKind`, `DomainId`, `StratumId`, status enums). Views, data modules, and `scripts/validate-graph.ts` must change together when this contract changes.
-- `src/graph/queries.ts` — Pure graph traversal and projection helpers (neighbors, 1-hop/2-hop ego-graph, problem coverage, domain/search filtering).
+- `src/graph/schema.ts` — Shared graph contract (`GraphNode`, `GraphEdge`, `EdgeKind`, `PlaneId`, `DomainId`, `StratumId`, `ProblemGroupId`, `EcosystemGroupId`, status enums). Views, data modules, and `scripts/validate-graph.ts` must change together when this contract changes.
+- `src/graph/` — Pure graph traversal, projection, and geometry modules (`queries.ts`, `compaction.ts`, `urlState.ts`, `layout.ts`).
 - `src/data/` — Graph content split by node kind (`concepts.ts`, `problems.ts`, `entities.ts`, `edges.ts`, `index.ts`).
-- `src/components/` — Four view projections (`ConceptMapView`, `FaultLinesView`, `NeighborhoodView`, `EcosystemView`), `NodeInspector`, `LegendDialog`, and `ThemeToggle`.
-- `src/styles/` — Design tokens (`tokens.css`) and layout/component styling (`app.css`).
-- `scripts/validate-graph.ts` — Deterministic zero-AI graph integrity checker (duplicate IDs, dangling edges, semantic edge rules, `lastReviewed` format, whitespace reporting).
+- `src/components/` — Custom pan/zoom `SpatialCanvas`, floating HUD (`TopBar`, `LayerStack`, `ScopePill`, `ZoomLegendBar`), `NodeInspector`, `CommandPalette`, `LegendDialog`, and `ThemeToggle`.
+- `src/styles/` — Dark-first Obsidian design tokens (`tokens.css`) and spatial atlas styling (`app.css`).
+- `tests/` — Native Node unit tests (`compaction.test.ts`, `urlState.test.ts`, `layout.test.ts`).
+- `scripts/validate-graph.ts` — Deterministic zero-AI graph integrity checker (duplicate IDs, dangling edges, semantic edge rules, group IDs, `lastReviewed` format, whitespace reporting).
 - `docs/decisions.md` & `docs/decisions/` — Auto-loaded decisions index and per-theme detail files.
 - `docs/plans/` — Durable milestone plans (`README.md`, `_template.md`, dated plans).
 
@@ -18,6 +19,7 @@ An opinionated, zero-hype interactive reference map of the agentic computing lan
 - Install: `npm install`
 - Dev server: `npm run dev`
 - Typecheck: `npm run typecheck`
+- Unit tests: `npm test`
 - Graph integrity check: `npm run validate:graph`
 - Workflow check: `python3 .agent-workflow/check.py`
 - Production build: `npm run build`

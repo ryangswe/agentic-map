@@ -4,6 +4,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'mcp',
     kind: 'entity',
+    ecosystemGroup: 'runtimes-protocols',
     entityType: 'protocol',
     title: 'Model Context Protocol (MCP)',
     shortLabel: 'MCP',
@@ -26,6 +27,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'superlogical-rex',
     kind: 'entity',
+    ecosystemGroup: 'runtimes-protocols',
     entityType: 'company',
     title: 'Superlogical (Rex)',
     shortLabel: 'Superlogical / Rex',
@@ -47,6 +49,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'cognition-devin',
     kind: 'entity',
+    ecosystemGroup: 'harnesses-workflows',
     entityType: 'company',
     title: 'Cognition (Devin / Windsurf)',
     shortLabel: 'Cognition / Devin',
@@ -68,6 +71,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'linear',
     kind: 'entity',
+    ecosystemGroup: 'harnesses-workflows',
     entityType: 'company',
     title: 'Linear',
     shortLabel: 'Linear',
@@ -90,6 +94,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'claude-code',
     kind: 'entity',
+    ecosystemGroup: 'harnesses-workflows',
     entityType: 'tool',
     title: 'Claude Code',
     shortLabel: 'Claude Code',
@@ -111,6 +116,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'agent-substrate',
     kind: 'entity',
+    ecosystemGroup: 'runtimes-protocols',
     entityType: 'oss-project',
     title: 'Google Agent Substrate',
     shortLabel: 'Agent Substrate',
@@ -132,6 +138,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'stripe-mcp',
     kind: 'entity',
+    ecosystemGroup: 'identity-consent',
     entityType: 'tool',
     title: 'Stripe MCP & Agent API Keys',
     shortLabel: 'Stripe MCP',
@@ -153,6 +160,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'okta-agent-auth',
     kind: 'entity',
+    ecosystemGroup: 'identity-consent',
     entityType: 'company',
     title: 'Okta / Auth0 Agent Identity',
     shortLabel: 'Okta / Auth0 Agents',
@@ -174,6 +182,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'vantle',
     kind: 'entity',
+    ecosystemGroup: 'verification-observability',
     entityType: 'oss-project',
     title: 'Vantle',
     shortLabel: 'Vantle',
@@ -196,6 +205,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'langfuse',
     kind: 'entity',
+    ecosystemGroup: 'verification-observability',
     entityType: 'tool',
     title: 'Langfuse (ClickHouse)',
     shortLabel: 'Langfuse',
@@ -217,6 +227,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'e2b-modal',
     kind: 'entity',
+    ecosystemGroup: 'runtimes-protocols',
     entityType: 'company',
     title: 'E2B / Modal Sandboxes',
     shortLabel: 'E2B / Modal',
@@ -237,6 +248,7 @@ export const ENTITIES: EntityNode[] = [
   {
     id: 'n8n',
     kind: 'entity',
+    ecosystemGroup: 'harnesses-workflows',
     entityType: 'company',
     title: 'n8n',
     shortLabel: 'n8n',

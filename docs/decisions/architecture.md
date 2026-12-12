@@ -5,6 +5,18 @@ Full rationale for this theme's decisions, newest first. The lean, auto-loaded i
 
 ---
 
+## 2026-12-11 — Replaced the 4-tab UI with a 3-plane anchor-compacted Spatial Atlas on a custom SVG+HTML pan/zoom canvas
+
+**Status:** live, indexed
+
+**Context.** v0.1 projected the flat property graph across three card-grid tabs plus a separate `NeighborhoodView` constellation tab. As node count scales toward 50–100+ items, separate card grids lose spatial continuity while a standalone ego-graph tab fragments cross-plane navigation. Meanwhile, `@xyflow/react` v13 (~262 KB minified / ~88 KB gzipped) targets interactive graph editors and relies on DOM measurement loops that complicate collapsing unrelated groups during cross-plane compaction.
+
+**Decision.** Preserving the flat typed property graph (`2026-11-28`), replace the 4-tab layout with a dark-first 3-plane Spatial Atlas (`Foundations`, `Problems`, `Ecosystem`) featuring anchor-compacted cross-plane navigation inside preserved group containers, explicit `problemGroup` and `ecosystemGroup` schema metadata validated by `scripts/validate-graph.ts`, and a custom deterministic SVG+HTML pan/zoom canvas (`src/graph/layout.ts` + `SpatialCanvas`).
+
+**Rejected.** Keeping `NeighborhoodView` as a fourth tab (splits exploration context), deriving Problem/Ecosystem groups heuristically from `stratum`/`origin` (breaks cleanly adding new tools or organizational gaps), or adopting `@xyflow/react` (doubles JS bundle for editor capabilities we do not use and adds parent-container reflow friction).
+
+---
+
 ## 2026-11-28 — Modeled data as a flat typed property graph decoupled from visual projections
 
 **Status:** live, indexed

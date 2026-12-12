@@ -67,7 +67,7 @@ export function LegendDialog({ open, onClose }: LegendDialogProps) {
       }}
     >
       <div className="dialog-head">
-        <h1 id="atlas-legend-title">How this map is modeled</h1>
+        <h1 id="atlas-legend-title">How this spatial atlas works</h1>
         <form method="dialog">
           <button type="submit" className="icon-btn" aria-label="Close guide">
             <X size={16} aria-hidden="true" />
@@ -77,53 +77,68 @@ export function LegendDialog({ open, onClose }: LegendDialogProps) {
 
       <div className="dialog-body">
         <p>
-          Instead of cramming concepts, failure modes, and startups onto one tangled 2D chart—or
+          Instead of cramming concepts, failure modes, and tools onto one tangled global graph—or
           forcing a fake 1-to-1 hierarchy—this atlas stores a{' '}
-          <strong>typed property graph</strong> and projects it through four focused views.
+          <strong>typed property graph</strong> and projects it across{' '}
+          <strong>three spatial planes</strong>.
         </p>
 
         <div>
-          <h2>Three node kinds (different decay rates)</h2>
+          <h2>Three spatial planes (different decay rates)</h2>
           <ul className="manual-list">
             <li>
-              <span className="kind-badge kind-concept">◆ Concept</span> — Durable primitives
-              (context budgeting, sandboxing, behavioral receipts). Slow-moving mental models.
+              <span className="kind-badge kind-concept">◆ 01 · Foundations</span> — Durable
+              architectural primitives arranged across five strata (context budgeting, sandboxes,
+              behavioral receipts).
             </li>
             <li>
-              <span className="kind-badge kind-problem">▲ Problem</span> — Concrete fault lines,
-              whether technical, UX, or economic (e.g., walled gardens blocking shopping agents).
+              <span className="kind-badge kind-problem">▲ 02 · Problems</span> — Concrete fault
+              lines grouped by root axis (technical bottlenecks, human UX friction, economic
+              incentives, and hype).
             </li>
             <li>
-              <span className="kind-badge kind-entity">● Entity</span> — Real tools, protocols, and
-              companies. Fast-moving, stamped with a <code>lastReviewed</code> date and market
-              reality.
+              <span className="kind-badge kind-entity">● 03 · Ecosystem</span> — Real tools,
+              protocols, and companies stamped with market reality and a{' '}
+              <code>lastReviewed</code> date.
             </li>
           </ul>
         </div>
 
         <div>
-          <h2>Sparse, honest edges</h2>
+          <h2>Anchor-compacted cross-plane navigation</h2>
           <p>
-            Connections are never forced. A company like <strong>Superlogical (Rex)</strong> or{' '}
-            <strong>Cognition</strong> can connect to multiple concepts and problems at once—and an
-            edge can explicitly mark when a tool <strong>exposes / worsens</strong> a problem even
-            while solving another. An unsolved problem with <strong>0 targeting entities</strong>{' '}
-            signals genuine whitespace.
+            Click any node to <strong>anchor</strong> the map around it. Within the same plane,
+            direct neighbors light up (or compact via <strong>Compact to connected</strong>).
+            Switching planes in <strong>MAP LAYERS</strong> filters that plane down to only the
+            connected subset while preserving its spatial group containers—so unrelated groups
+            collapse cleanly instead of vanishing into a hairball.
           </p>
         </div>
 
         <div>
-          <h2>Keyboard shortcuts</h2>
+          <h2>Sparse honesty &amp; organic whitespace</h2>
+          <p>
+            Edges are never forced. Unsolved problems with a{' '}
+            <span className="node-whitespace-tag">0 tools</span> dashed coral border indicate
+            genuine whitespace with zero targeting entities. Edges explicitly distinguish{' '}
+            <strong>targets / mitigates</strong> from <strong>exposes / worsens</strong>—for
+            instance, coding agents can advance execution while compounding review bottlenecks.
+          </p>
+        </div>
+
+        <div>
+          <h2>Canvas &amp; keyboard shortcuts</h2>
           <ul className="manual-list">
             <li>
-              Press <kbd>/</kbd> to focus search across all concepts, problems, and entities.
+              Press <kbd>⌘K</kbd> or <kbd>/</kbd> to open global search and jump directly to any
+              node across all three planes.
             </li>
             <li>
-              Use <kbd>←</kbd> / <kbd>→</kbd> on the view tabs to switch projections.
+              Press <kbd>Esc</kbd> to clear an active anchor scope or close an open panel or dialog.
             </li>
             <li>
-              Click any node to open its field manual, then jump to its live{' '}
-              <strong>Neighborhood</strong> constellation.
+              Drag to pan, scroll or pinch to zoom around the cursor, and click{' '}
+              <kbd>Fit</kbd> in the bottom-right bar to recenter the plane beside the Field Manual.
             </li>
           </ul>
         </div>

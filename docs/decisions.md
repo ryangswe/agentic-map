@@ -29,6 +29,7 @@ anything the code already shows.
 
 ## Architecture & scope · `docs/decisions/architecture.md`
 
+- 2026-12-11 — Replaced the 4-tab UI with a 3-plane anchor-compacted Spatial Atlas on a custom SVG+HTML pan/zoom canvas (over @xyflow/react) with explicit Problem/Entity group fields.
 - 2026-11-28 — Modeled data as a flat typed property graph (`concept`, `problem`, `entity` + sparse typed edges) decoupled from views, because real entities and problems are many-to-many.
 - 2026-11-28 — Scoped architecture to general agentic computing with domain filter lenses (`universal`, `swe`, `personal`, `enterprise`), seeded deepest on SWE and universal gaps for v1.
 

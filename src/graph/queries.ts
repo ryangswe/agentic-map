@@ -5,6 +5,7 @@ import {
   PROBLEMS,
   ENTITIES,
 } from '../data/index.ts';
+import { NODE_KIND_TO_PLANE } from './schema.ts';
 import type {
   GraphNode,
   GraphEdge,
@@ -13,6 +14,7 @@ import type {
   EntityNode,
   DomainId,
   EdgeKind,
+  PlaneId,
 } from './schema.ts';
 
 const nodeMap = new Map<string, GraphNode>(ALL_NODES.map((n) => [n.id, n]));
@@ -59,18 +61,39 @@ export function getNodeRelations(nodeId: string): DirectedRelation[] {
   return results;
 }
 
+const beyondVibeEntityIds = new Set<string>(
+  ENTITIES.filter((entity) => {
+    if (entity.beyondVibeCoding) return true;
+    return getNodeRelations(entity.id).some(
+      (rel) =>
+        (rel.other.kind === 'concept' || rel.other.kind === 'problem') &&
+        Boolean(rel.other.beyondVibeCoding),
+    );
+  }).map((entity) => entity.id),
+);
+
 export function matchesFilters(
   node: GraphNode,
   domainFilter: DomainId | 'all',
   query: string,
   beyondVibeOnly: boolean,
 ): boolean {
-  if (domainFilter !== 'all' && !node.domains.includes(domainFilter)) {
+  if (
+    domainFilter !== 'all' &&
+    !node.domains.includes(domainFilter) &&
+    !node.domains.includes('universal')
+  ) {
     return false;
   }
 
-  if (beyondVibeOnly && !node.beyondVibeCoding) {
-    return false;
+  if (beyondVibeOnly) {
+    if (node.kind === 'entity') {
+      if (!node.beyondVibeCoding && !beyondVibeEntityIds.has(node.id)) {
+        return false;
+      }
+    } else if (!node.beyondVibeCoding) {
+      return false;
+    }
   }
 
   const trimmed = query.trim().toLowerCase();
@@ -205,6 +228,64 @@ export function getSecondHopNeighbors(centerId: string): {
   }
 
   return secondHop;
+}
+
+export function getNodeCrossPlaneCounts(nodeId: string): Record<PlaneId, number> {
+  const counts: Record<PlaneId, number> = {
+    foundations: 0,
+    problems: 0,
+    ecosystem: 0,
+  };
+  const seen = new Set<string>([nodeId]);
+
+  for (const rel of getNodeRelations(nodeId)) {
+    if (seen.has(rel.other.id)) continue;
+    seen.add(rel.other.id);
+    const plane = NODE_KIND_TO_PLANE[rel.other.kind];
+    counts[plane] += 1;
+  }
+
+  return counts;
+}
+
+export function isZeroToolWhitespace(node: GraphNode): boolean {
+  return (
+    node.kind === 'problem' &&
+    node.status === 'unsolved' &&
+    getProblemCoverage(node.id).targetingEntities.length === 0
+  );
+}
+
+export function getNodesForPlane(plane: PlaneId): GraphNode[] {
+  switch (plane) {
+    case 'foundations':
+      return [...CONCEPTS];
+    case 'problems':
+      return [...PROBLEMS];
+    case 'ecosystem':
+      return [...ENTITIES];
+  }
+}
+
+export function getIntraPlaneEdges(
+  plane: PlaneId,
+  allowedNodeIds?: Set<string>,
+): GraphEdge[] {
+  return ALL_EDGES.filter((edge) => {
+    const fromNode = nodeMap.get(edge.from);
+    const toNode = nodeMap.get(edge.to);
+    if (!fromNode || !toNode) return false;
+    if (
+      NODE_KIND_TO_PLANE[fromNode.kind] !== plane ||
+      NODE_KIND_TO_PLANE[toNode.kind] !== plane
+    ) {
+      return false;
+    }
+    if (allowedNodeIds) {
+      return allowedNodeIds.has(edge.from) && allowedNodeIds.has(edge.to);
+    }
+    return true;
+  });
 }
 
 export const GRAPH_STATS = {

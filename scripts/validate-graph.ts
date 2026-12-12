@@ -1,5 +1,11 @@
 import { ALL_NODES, ALL_EDGES } from '../src/data/index.ts';
-import { EDGE_META, STRATA, DOMAINS } from '../src/graph/schema.ts';
+import {
+  DOMAINS,
+  ECOSYSTEM_GROUPS,
+  EDGE_META,
+  PROBLEM_GROUPS,
+  STRATA,
+} from '../src/graph/schema.ts';
 import type { EdgeKind, GraphNode } from '../src/graph/schema.ts';
 
 const errors: string[] = [];
@@ -7,6 +13,8 @@ const warnings: string[] = [];
 
 const nodeIds = new Map<string, GraphNode>();
 const validStrata = new Set(STRATA.map((s) => s.id));
+const validProblemGroups = new Set(PROBLEM_GROUPS.map((g) => g.id));
+const validEcosystemGroups = new Set(ECOSYSTEM_GROUPS.map((g) => g.id));
 const validDomains = new Set(DOMAINS.map((d) => d.id));
 const validEdgeKinds = new Set(Object.keys(EDGE_META) as EdgeKind[]);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -19,6 +27,16 @@ for (const node of ALL_NODES) {
 
   if (!validStrata.has(node.stratum)) {
     errors.push(`Node "${node.id}" references invalid stratum "${node.stratum}"`);
+  }
+  if (node.kind === 'problem' && !validProblemGroups.has(node.problemGroup)) {
+    errors.push(
+      `Problem node "${node.id}" references invalid problemGroup "${String(node.problemGroup)}"`,
+    );
+  }
+  if (node.kind === 'entity' && !validEcosystemGroups.has(node.ecosystemGroup)) {
+    errors.push(
+      `Entity node "${node.id}" references invalid ecosystemGroup "${String(node.ecosystemGroup)}"`,
+    );
   }
   if (node.domains.length === 0) {
     errors.push(`Node "${node.id}" must belong to at least one domain`);
