@@ -5,6 +5,18 @@ Full rationale for this theme's decisions, newest first. The lean, auto-loaded i
 
 ---
 
+## 2026-12-12 — Kept agentic-map separate at agenticmap.dev with a thin optional integration seam
+
+**Status:** live, indexed
+
+**Context.** `agentic-map` is a public, fast-moving macro landscape atlas (concepts, open problems, volatile companies/tools) with zero backend or login friction. We evaluated folding it into an authenticated companion study application or sharing a subdomain/cookie origin versus keeping it standalone.
+
+**Decision.** Keep `ryangswe/agentic-map` as a separate, public, zero-backend static repository hosted on its own domain (`https://agenticmap.dev`) on Cloudflare Pages. Reserve only a thin, additive bridge if we later connect it to a companion study app: optional deep-link references on `ConceptNode`/`ProblemNode` (for public study modules only), plus an optional read-only mastery overlay fetched via a scoped read-only token over explicit CORS rather than shared session cookies.
+
+**Rejected.** Merging `agentic-map` into an authenticated stateful app repo (couples a public static atlas's deploy cadence and visual language to backend/auth infrastructure) or sharing parent-domain session cookies across a public static subdomain (unnecessarily expands authenticated cookie/CSRF trust boundaries).
+
+---
+
 ## 2026-12-11 — Replaced the 4-tab UI with a 3-plane anchor-compacted Spatial Atlas on a custom SVG+HTML pan/zoom canvas
 
 **Status:** live, indexed

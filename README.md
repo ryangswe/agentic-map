@@ -1,0 +1,67 @@
+# Agentic Computing Map
+
+**Live site:** [agenticmap.dev](https://agenticmap.dev)
+
+An opinionated, zero-hype interactive spatial atlas of the agentic computing landscape — modeled as a flat **typed property graph** (`concept`, `problem`, `entity` nodes + sparse typed edges) and rendered as a dark-first **3-plane interactive map**.
+
+![Agentic Computing Map preview](public/og-card.png)
+
+## Why This Exists
+
+Most AI landscape maps mirror vendor market categories and go stale in weeks. This map separates layers that decay at different speeds:
+
+- **01 · Foundations** — Durable architectural primitives arranged across five engineering strata (`Substrate`, `Runtime`, `Verification`, `Security`, `Coordination`).
+- **02 · Problems** — Concrete technical, human/UX, and economic fault lines, including unsolved `0 tools` whitespace.
+- **03 · Ecosystem** — Real tools, protocols, and companies stamped with market reality and explicit review dates (`lastReviewed`).
+
+### Key UX & Modeling Ideas
+
+- **Anchor-compacted cross-plane navigation:** Selecting any node updates live linked counts in `MAP LAYERS` and compacts other planes down to only the connected nodes inside their preserved groupings (with collapsed `0 of N` bars below) so the graph scales without cross-canvas spaghetti.
+- **Never force connections:** Edges are added only when clicking them teaches something non-obvious. Economic/incentive problems (like walled gardens blocking personal agents) stand on their own without fake technical dependencies.
+- **Distinguish solving from exposing:** Tools that solve one bottleneck while widening another (e.g., autonomous coding agents solving async execution while exposing review/verification gaps) carry explicit `targets` and `exposes` edges.
+- **URL-addressable & keyboard-first:** Share exact states (`?plane=problems&anchor=cognition-devin&inspect=trusting-done`), jump anywhere with `⌘K` / `/`, and press `Esc` to clear scope.
+
+## Local Development
+
+Requires **Node.js 22+** (Node 24 in CI) and **Python 3** (for workflow checks).
+
+```bash
+npm install
+npm run dev
+```
+
+### Verification Commands
+
+```bash
+npm run typecheck          # TypeScript strict check
+npm test                   # Native Node unit tests (compaction, URL state, layout invariants)
+npm run validate:graph     # Zero-AI graph integrity & whitespace checker
+npm run validate:workflow  # Repo workflow & decisions record checker
+npm run build              # Production Vite bundle -> dist/
+npm run check              # Full checkpoint (all of the above)
+```
+
+## Project Layout
+
+- `src/graph/schema.ts` — Shared graph contract (`GraphNode`, `GraphEdge`, `PlaneId`, `DomainId`, group IDs, status enums)
+- `src/graph/` — Pure traversal, anchor compaction, URL state, and deterministic layout/corridor edge routing (`queries.ts`, `compaction.ts`, `urlState.ts`, `layout.ts`)
+- `src/data/` — Curated graph content split by node kind (`concepts.ts`, `problems.ts`, `entities.ts`, `edges.ts`)
+- `src/components/` — Custom pan/zoom `SpatialCanvas`, floating HUD (`TopBar`, `LayerStack`, `ScopePill`, `ZoomLegendBar`), `NodeInspector`, `CommandPalette`, `LegendDialog`, and `ThemeToggle`
+- `scripts/validate-graph.ts` — Deterministic graph validator (duplicate IDs, dangling edges, semantic edge endpoint rules, group IDs, `lastReviewed` format)
+- `tests/` — Native `node --test` suites verifying compaction, URL migration, and zero-overlap geometry invariants across all planes and anchor states
+
+## Deploying (Cloudflare Pages)
+
+`agentic-map` is a 100% static Vite SPA with zero backend dependencies and query-parameter URL routing (`?plane=...`):
+
+- **Build command:** `npm run build`
+- **Build output directory:** `dist`
+- **Node version:** `24` (or `22+`)
+
+## Contributing
+
+Pull requests proposing new nodes, sharper failure modes, updated market status, or missing edges are welcome. Before opening a PR:
+
+1. Keep the voice concrete and zero-hype (prefer failure modes and SWE analogs over marketing copy).
+2. Update `lastReviewed` (`YYYY-MM-DD`) only for nodes you actually re-verified.
+3. Run `npm run check` and confirm all checks pass.
