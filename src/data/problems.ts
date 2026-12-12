@@ -4,6 +4,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'trusting-done',
     kind: 'problem',
+    problemGroup: 'technical-bottlenecks',
     title: 'Trusting "Done" & Unrequested Side Effects',
     shortLabel: 'Trusting "Done"',
     stratum: 'verification-trust',
@@ -27,6 +28,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'prompt-injection-cascades',
     kind: 'problem',
+    problemGroup: 'technical-bottlenecks',
     title: 'Prompt Injection & Cross-Agent Taint Cascades',
     shortLabel: 'Prompt Injection & Taint',
     stratum: 'security-agency',
@@ -49,6 +51,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'granular-action-consent',
     kind: 'problem',
+    problemGroup: 'human-ux-friction',
     title: 'Granular Action Consent & Approval Fatigue',
     shortLabel: 'Consent & Approval Fatigue',
     stratum: 'security-agency',
@@ -71,6 +74,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'walled-garden-blocking',
     kind: 'problem',
+    problemGroup: 'economic-incentive',
     title: 'Walled Gardens & Anti-Bot Blocking Personal Agents',
     shortLabel: 'Walled Gardens & Blocking',
     stratum: 'tools-runtime',
@@ -92,6 +96,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'cross-harness-portability',
     kind: 'problem',
+    problemGroup: 'economic-incentive',
     title: 'Cross-Harness Memory & Session Lock-In',
     shortLabel: 'Harness Lock-In',
     stratum: 'substrate-context',
@@ -113,6 +118,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'async-supervision',
     kind: 'problem',
+    problemGroup: 'human-ux-friction',
     title: 'Supervising Long-Running Async Agents',
     shortLabel: 'Async Agent Supervision',
     stratum: 'coordination-topology',
@@ -135,6 +141,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'idle-stateful-compute',
     kind: 'problem',
+    problemGroup: 'technical-bottlenecks',
     title: 'Bursty, Idle Stateful Compute Economics',
     shortLabel: 'Idle Stateful Compute',
     stratum: 'tools-runtime',
@@ -156,6 +163,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'context-rot-compaction',
     kind: 'problem',
+    problemGroup: 'technical-bottlenecks',
     title: 'Context Rot & Silent Compaction Loss',
     shortLabel: 'Context Rot',
     stratum: 'substrate-context',
@@ -178,6 +186,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'multi-agent-error-compounding',
     kind: 'problem',
+    problemGroup: 'technical-bottlenecks',
     title: 'Multi-Agent Error Compounding & Merge Chaos',
     shortLabel: 'Swarm Error Compounding',
     stratum: 'coordination-topology',
@@ -199,6 +208,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'roleplay-agent-swarms',
     kind: 'problem',
+    problemGroup: 'hype-vs-commoditized',
     title: 'Persona-Based "Org Chart" Agent Swarms',
     shortLabel: 'Persona Swarm Hype',
     stratum: 'coordination-topology',
@@ -219,6 +229,7 @@ export const PROBLEMS: ProblemNode[] = [
   {
     id: 'ephemeral-code-sandboxing',
     kind: 'problem',
+    problemGroup: 'hype-vs-commoditized',
     title: 'Raw Untrusted Code Container Isolation',
     shortLabel: 'Raw Code Sandboxing',
     stratum: 'tools-runtime',

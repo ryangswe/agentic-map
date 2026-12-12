@@ -9,6 +9,8 @@ that wrote the plan — can execute the work from the file alone.
 
 ## Active plans
 
+- `2026-12-11-dark-spatial-atlas.md` — In progress (Dark Spatial Atlas v0.2)
+
 Add a plan as soon as its file is committed (a Draft counts); remove it when its status becomes
 Done, Closed, Superseded or Shelved. Every other file here is a record. `.agent-workflow/check.py` fails when this list and a
 plan's `Status:` line disagree.
