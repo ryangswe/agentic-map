@@ -1,0 +1,194 @@
+:root {
+  color-scheme: light dark;
+
+  /* Raw light & dark color tokens */
+  --bg-canvas-light: #f6f5f0;
+  --bg-canvas-dark: #0c1017;
+
+  --bg-surface-light: #ffffff;
+  --bg-surface-dark: #131924;
+
+  --bg-subtle-light: #eeece4;
+  --bg-subtle-dark: #1a2232;
+
+  --bg-hover-light: #e7e4da;
+  --bg-hover-dark: #212b3e;
+
+  --ink-primary-light: #161922;
+  --ink-primary-dark: #edf2f8;
+
+  --ink-secondary-light: #4a5365;
+  --ink-secondary-dark: #9ba8bd;
+
+  --ink-muted-light: #6b7485;
+  --ink-muted-dark: #75849c;
+
+  --border-subtle-light: #dedbd0;
+  --border-subtle-dark: #253044;
+
+  --border-strong-light: #c4c0b2;
+  --border-strong-dark: #384763;
+
+  /* Node kind semantic colors (3 distinct families) */
+  --concept-accent-light: #2b50cf;
+  --concept-accent-dark: #7ba3ff;
+  --concept-soft-light: #e8eeff;
+  --concept-soft-dark: #182544;
+
+  --problem-accent-light: #be3227;
+  --problem-accent-dark: #ff7c72;
+  --problem-soft-light: #fdeceb;
+  --problem-soft-dark: #3a191b;
+
+  --entity-accent-light: #0f7668;
+  --entity-accent-dark: #4ad6c2;
+  --entity-soft-light: #e4f6f3;
+  --entity-soft-dark: #112f2d;
+
+  /* Status tones */
+  --tone-ok-light: #157347;
+  --tone-ok-dark: #58d69a;
+  --tone-ok-bg-light: #e6f6ee;
+  --tone-ok-bg-dark: #133124;
+
+  --tone-warn-light: #a65f00;
+  --tone-warn-dark: #f7b84b;
+  --tone-warn-bg-light: #fef4e2;
+  --tone-warn-bg-dark: #352711;
+
+  --tone-hype-light: #7c30b8;
+  --tone-hype-dark: #c78dff;
+  --tone-hype-bg-light: #f3e9fc;
+  --tone-hype-bg-dark: #2b1a3d;
+
+  --focus-ring-light: #2b50cf;
+  --focus-ring-dark: #8ab4ff;
+
+  --scrollbar-track-light: #eeece4;
+  --scrollbar-track-dark: #121722;
+  --scrollbar-thumb-light: #9ca3af;
+  --scrollbar-thumb-dark: #4b5a73;
+
+  /* Baseline fallback values (light default, media query dark override) */
+  --bg-canvas: var(--bg-canvas-light);
+  --bg-surface: var(--bg-surface-light);
+  --bg-subtle: var(--bg-subtle-light);
+  --bg-hover: var(--bg-hover-light);
+  --ink-primary: var(--ink-primary-light);
+  --ink-secondary: var(--ink-secondary-light);
+  --ink-muted: var(--ink-muted-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-strong: var(--border-strong-light);
+
+  --concept-accent: var(--concept-accent-light);
+  --concept-soft: var(--concept-soft-light);
+  --problem-accent: var(--problem-accent-light);
+  --problem-soft: var(--problem-soft-light);
+  --entity-accent: var(--entity-accent-light);
+  --entity-soft: var(--entity-soft-light);
+
+  --tone-ok: var(--tone-ok-light);
+  --tone-ok-bg: var(--tone-ok-bg-light);
+  --tone-warn: var(--tone-warn-light);
+  --tone-warn-bg: var(--tone-warn-bg-light);
+  --tone-hype: var(--tone-hype-light);
+  --tone-hype-bg: var(--tone-hype-bg-light);
+  --focus-ring: var(--focus-ring-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  @media (prefers-color-scheme: dark) {
+    --bg-canvas: var(--bg-canvas-dark);
+    --bg-surface: var(--bg-surface-dark);
+    --bg-subtle: var(--bg-subtle-dark);
+    --bg-hover: var(--bg-hover-dark);
+    --ink-primary: var(--ink-primary-dark);
+    --ink-secondary: var(--ink-secondary-dark);
+    --ink-muted: var(--ink-muted-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --border-strong: var(--border-strong-dark);
+
+    --concept-accent: var(--concept-accent-dark);
+    --concept-soft: var(--concept-soft-dark);
+    --problem-accent: var(--problem-accent-dark);
+    --problem-soft: var(--problem-soft-dark);
+    --entity-accent: var(--entity-accent-dark);
+    --entity-soft: var(--entity-soft-dark);
+
+    --tone-ok: var(--tone-ok-dark);
+    --tone-ok-bg: var(--tone-ok-bg-dark);
+    --tone-warn: var(--tone-warn-dark);
+    --tone-warn-bg: var(--tone-warn-bg-dark);
+    --tone-hype: var(--tone-hype-dark);
+    --tone-hype-bg: var(--tone-hype-bg-dark);
+    --focus-ring: var(--focus-ring-dark);
+    --scrollbar-track: var(--scrollbar-track-dark);
+    --scrollbar-thumb: var(--scrollbar-thumb-dark);
+  }
+
+  /* Reflect manual <meta name="color-scheme"> override back into CSS cascade */
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
+
+  /* Progressive enhancement: dynamic light-dark() automatically tracks color-scheme */
+  @supports (color: light-dark(white, black)) {
+    --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+    --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+    --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+    --bg-hover: light-dark(var(--bg-hover-light), var(--bg-hover-dark));
+    --ink-primary: light-dark(var(--ink-primary-light), var(--ink-primary-dark));
+    --ink-secondary: light-dark(var(--ink-secondary-light), var(--ink-secondary-dark));
+    --ink-muted: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+
+    --concept-accent: light-dark(var(--concept-accent-light), var(--concept-accent-dark));
+    --concept-soft: light-dark(var(--concept-soft-light), var(--concept-soft-dark));
+    --problem-accent: light-dark(var(--problem-accent-light), var(--problem-accent-dark));
+    --problem-soft: light-dark(var(--problem-soft-light), var(--problem-soft-dark));
+    --entity-accent: light-dark(var(--entity-accent-light), var(--entity-accent-dark));
+    --entity-soft: light-dark(var(--entity-soft-light), var(--entity-soft-dark));
+
+    --tone-ok: light-dark(var(--tone-ok-light), var(--tone-ok-dark));
+    --tone-ok-bg: light-dark(var(--tone-ok-bg-light), var(--tone-ok-bg-dark));
+    --tone-warn: light-dark(var(--tone-warn-light), var(--tone-warn-dark));
+    --tone-warn-bg: light-dark(var(--tone-warn-bg-light), var(--tone-warn-bg-dark));
+    --tone-hype: light-dark(var(--tone-hype-light), var(--tone-hype-dark));
+    --tone-hype-bg: light-dark(var(--tone-hype-bg-light), var(--tone-hype-bg-dark));
+    --focus-ring: light-dark(var(--focus-ring-light), var(--focus-ring-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+
+  /* Typography & layout tokens */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  accent-color: var(--concept-accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  .scrollable-pane {
+    scrollbar-width: auto;
+  }
+  .scrollable-pane::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  .scrollable-pane::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+  }
+  .scrollable-pane::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+}
