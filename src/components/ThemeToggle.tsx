@@ -3,93 +3,68 @@ import { Moon, Sun } from 'lucide-react';
 
 type Scheme = 'light' | 'dark';
 
-function getSystemScheme(): Scheme {
-  if (typeof window === 'undefined' || !window.matchMedia) return 'light';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
-
-function getStoredOverride(): Scheme | null {
+function getStoredScheme(): Scheme {
   try {
-    const val = localStorage.getItem('color-scheme');
-    return val === 'light' || val === 'dark' ? val : null;
+    return localStorage.getItem('color-scheme') === 'light' ? 'light' : 'dark';
   } catch {
-    return null;
+    return 'dark';
   }
 }
 
-function applyMetaScheme(override: Scheme | null): void {
+function applyMetaScheme(scheme: Scheme): void {
   const meta = document.querySelector('meta[name="color-scheme"]');
   if (meta) {
-    meta.setAttribute('content', override ?? 'light dark');
+    meta.setAttribute('content', scheme);
   }
 }
 
 export function ThemeToggle() {
-  const [systemScheme, setSystemScheme] = useState<Scheme>(getSystemScheme);
-  const [override, setOverride] = useState<Scheme | null>(getStoredOverride);
-
-  const effectiveScheme: Scheme = override ?? systemScheme;
+  const [scheme, setScheme] = useState<Scheme>(getStoredScheme);
 
   useEffect(() => {
-    const mql = window.matchMedia('(prefers-color-scheme: dark)');
-    const onSystemChange = (event: MediaQueryListEvent) => {
-      // Never delete a stored override when the OS preference changes to match it.
-      setSystemScheme(event.matches ? 'dark' : 'light');
-    };
-    mql.addEventListener('change', onSystemChange);
+    applyMetaScheme(scheme);
+  }, [scheme]);
 
+  useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === 'color-scheme') {
-        const next =
-          event.newValue === 'light' || event.newValue === 'dark' ? event.newValue : null;
-        setOverride(next);
+      if (event.key === 'color-scheme' || event.key === null) {
+        const next: Scheme = event.newValue === 'light' ? 'light' : 'dark';
+        setScheme(next);
         applyMetaScheme(next);
       }
     };
     window.addEventListener('storage', onStorage);
-
     return () => {
-      mql.removeEventListener('change', onSystemChange);
       window.removeEventListener('storage', onStorage);
     };
   }, []);
 
   function handleToggle() {
-    const target: Scheme = effectiveScheme === 'dark' ? 'light' : 'dark';
-    const nextOverride: Scheme | null = target === systemScheme ? null : target;
-    setOverride(nextOverride);
-    applyMetaScheme(nextOverride);
+    const next: Scheme = scheme === 'dark' ? 'light' : 'dark';
+    setScheme(next);
+    applyMetaScheme(next);
     try {
-      if (nextOverride) {
-        localStorage.setItem('color-scheme', nextOverride);
-      } else {
-        localStorage.removeItem('color-scheme');
-      }
+      localStorage.setItem('color-scheme', next);
     } catch {
       // Still apply theme to the document even if storage is unavailable.
     }
   }
 
-  const nextLabel = effectiveScheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
+  const nextLabel = scheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme';
 
   return (
     <button
       type="button"
-      className="icon-btn"
+      className="icon-btn hud-icon-btn theme-toggle-btn"
       onClick={handleToggle}
       aria-label={nextLabel}
-      title={
-        override
-          ? `${nextLabel} (currently pinned ${override})`
-          : `${nextLabel} (following system)`
-      }
+      title={nextLabel}
     >
-      {effectiveScheme === 'dark' ? (
+      {scheme === 'dark' ? (
         <Sun size={15} aria-hidden="true" />
       ) : (
         <Moon size={15} aria-hidden="true" />
       )}
-      <span>{effectiveScheme === 'dark' ? 'Light' : 'Dark'}</span>
     </button>
   );
 }
