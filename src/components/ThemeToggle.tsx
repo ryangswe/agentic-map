@@ -16,6 +16,10 @@ function applyMetaScheme(scheme: Scheme): void {
   if (meta) {
     meta.setAttribute('content', scheme);
   }
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute('content', scheme === 'light' ? '#f4f6fa' : '#090c12');
+  }
 }
 
 export function ThemeToggle() {
