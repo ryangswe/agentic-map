@@ -19,7 +19,9 @@ Most AI landscape maps mirror vendor market categories and go stale in weeks. Th
 - **Anchor-compacted cross-plane navigation:** Selecting any node updates live linked counts in `MAP LAYERS` and compacts other planes down to only the connected nodes inside their preserved groupings (with collapsed `0 of N` bars below) so the graph scales without cross-canvas spaghetti.
 - **Never force connections:** Edges are added only when clicking them teaches something non-obvious. Economic/incentive problems (like walled gardens blocking personal agents) stand on their own without fake technical dependencies.
 - **Distinguish solving from exposing:** Tools that solve one bottleneck while widening another (e.g., autonomous coding agents solving async execution while exposing review/verification gaps) carry explicit `targets` and `exposes` edges.
-- **URL-addressable & keyboard-first:** Share exact states (`?plane=problems&anchor=cognition-devin&inspect=trusting-done`), jump anywhere with `⌘K` / `/`, and press `Esc` to clear scope.
+- **Guided Tours & Presenter Mode:** Graph-validated cross-plane walkthroughs (`?tour=verification-wall&step=2`) with eased camera framing, clickable step bars (`←`/`→`), and distraction-free 16:9 **Presenter Mode** (`P`, with `F`/`+`/`-`/`0` camera hotkeys) for demos and YouTube breakdowns.
+- **Semantic Zoom & Whitespace Lens:** Zooming below `55%` shifts cards into a high-legibility Overview LOD, group headers collapse/expand directly on canvas, and the Problems plane includes a one-click `0 tools` whitespace lens (`?whitespace=1`).
+- **URL-addressable & keyboard-first:** Share exact states (`?plane=problems&anchor=cognition-devin&inspect=trusting-done` or `?tour=verification-wall`), jump anywhere with `⌘K` / `/`, switch planes with `1`/`2`/`3`, and press `Esc` to unwind scope.
 
 ## Local Development
 

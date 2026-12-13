@@ -21,6 +21,7 @@ interface TourRailProps {
   canInspectStep: boolean;
   onPrev: () => void;
   onNext: () => void;
+  onJumpToStep: (index: number) => void;
   onExit: () => void;
   onOpenPicker: () => void;
   onTogglePresenter: () => void;
@@ -38,6 +39,7 @@ export function TourRail({
   canInspectStep,
   onPrev,
   onNext,
+  onJumpToStep,
   onExit,
   onOpenPicker,
   onTogglePresenter,
@@ -65,7 +67,6 @@ export function TourRail({
   const totalSteps = tour.steps.length;
   const isFirst = stepIndex <= 0;
   const isLast = stepIndex >= totalSteps - 1;
-  const progressPct = Math.round(((stepIndex + 1) / Math.max(1, totalSteps)) * 100);
   const planeMeta = PLANE_BY_ID.get(step.plane);
 
   async function handleCopyLink() {
@@ -92,9 +93,28 @@ export function TourRail({
       className={`atlas-tour-rail ${presenterMode ? 'is-presenter' : ''}`}
       aria-label={`Guided tour: ${tour.title}`}
     >
-      <div className="tour-rail-progress" aria-hidden="true">
-        <div className="tour-rail-progress-fill" style={{ width: `${progressPct}%` }} />
-      </div>
+      <nav className="tour-rail-steps" aria-label="Tour steps">
+        <ol className="tour-rail-step-list" role="list">
+          {tour.steps.map((tourStep, idx) => {
+            const isCurrent = idx === stepIndex;
+            const isVisited = idx < stepIndex;
+            return (
+              <li key={tourStep.id} className="tour-rail-step-item">
+                <button
+                  type="button"
+                  className={`tour-rail-step-pip ${isCurrent ? 'is-current' : ''} ${isVisited ? 'is-visited' : ''}`}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  aria-label={`Step ${idx + 1} of ${totalSteps}: ${tourStep.headline}`}
+                  title={`${idx + 1}. ${tourStep.headline}`}
+                  onClick={() => onJumpToStep(idx)}
+                >
+                  <span className="tour-rail-step-bar" aria-hidden="true" />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
 
       <div className="tour-rail-top">
         <div className="tour-rail-meta">

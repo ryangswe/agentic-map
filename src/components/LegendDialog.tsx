@@ -135,7 +135,13 @@ export function LegendDialog({ open, onClose }: LegendDialogProps) {
             </li>
             <li>
               Launch a <strong>Guided Tour</strong> from the top bar, step with <kbd>←</kbd>{' '}
-              <kbd>→</kbd>, and press <kbd>P</kbd> for clean 16:9 Presenter Mode.
+              <kbd>→</kbd> or click any step bar, and press <kbd>P</kbd> anytime for clean 16:9
+              Presenter Mode.
+            </li>
+            <li>
+              Switch planes with <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>, fit the view with{' '}
+              <kbd>F</kbd>, and zoom with <kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd> (including inside
+              Presenter Mode).
             </li>
             <li>
               Click any group header on the canvas to collapse or expand it; zoom below{' '}
