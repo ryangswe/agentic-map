@@ -50,13 +50,16 @@ npm run check              # Full checkpoint (all of the above)
 - `scripts/validate-graph.ts` — Deterministic graph validator (duplicate IDs, dangling edges, semantic edge endpoint rules, group IDs, `lastReviewed` format)
 - `tests/` — Native `node --test` suites verifying compaction, URL migration, and zero-overlap geometry invariants across all planes and anchor states
 
-## Deploying (Cloudflare Pages)
+## Deploying (Cloudflare Workers Static Assets)
 
-`agentic-map` is a 100% static Vite SPA with zero backend dependencies and query-parameter URL routing (`?plane=...`):
+`agentic-map` is a 100% static Vite SPA with zero backend dependencies, query-parameter URL routing (`?plane=...`), and a root [`wrangler.jsonc`](wrangler.jsonc) configured for Cloudflare Workers Static Assets:
 
 - **Build command:** `npm run build`
-- **Build output directory:** `dist`
+- **Deploy command:** `npx wrangler deploy`
 - **Node version:** `24` (or `22+`)
+- **Static assets output:** `dist` (`not_found_handling: "single-page-application"`)
+
+Connect the repository under **Workers & Pages → `agentic-map` → Settings → Build** to enable automatic deployments on pushes to `main` and 1-click rebuilds.
 
 ## Contributing
 
