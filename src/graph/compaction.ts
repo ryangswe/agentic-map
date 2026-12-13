@@ -54,6 +54,7 @@ export interface CompactedGroup {
   totalInGroup: number;
   collapsedCount: number;
   isCollapsed: boolean;
+  isManuallyCollapsed?: boolean;
 }
 
 export interface PlaneProjection {
@@ -258,6 +259,7 @@ export function projectPlane(
   plane: PlaneId,
   anchorId: string | null,
   compactSamePlane = false,
+  manuallyCollapsedGroups?: ReadonlySet<PlaneGroupId>,
 ): PlaneProjection {
   const anchor = getNodeById(anchorId) ?? null;
   const planeNodes = getNodesForPlane(plane);
@@ -315,12 +317,30 @@ export function projectPlane(
     }
   }
 
+  const isEmptyCompacted = mode === 'compacted' && visibleNodeIds.size === 0;
+
   const groups: CompactedGroup[] = groupDefs.map((def) => {
     const allInGroup = nodesByGroup.get(def.id) ?? [];
-    const visibleInGroup = allInGroup.filter((n) => visibleNodeIds.has(n.id));
+    const matchedNodes = allInGroup.filter((n) => visibleNodeIds.has(n.id));
     const totalInGroup = allInGroup.length;
-    const collapsedCount = totalInGroup - visibleInGroup.length;
-    const isCollapsed = mode === 'compacted' && visibleInGroup.length === 0;
+    const isAutoCollapsed = mode === 'compacted' && matchedNodes.length === 0;
+    const isManuallyCollapsed =
+      !isAutoCollapsed && Boolean(manuallyCollapsedGroups?.has(def.id));
+    const isCollapsed = isAutoCollapsed || isManuallyCollapsed;
+
+    if (isManuallyCollapsed) {
+      for (const node of matchedNodes) {
+        visibleNodeIds.delete(node.id);
+        highlightedNodeIds.delete(node.id);
+        dimmedNodeIds.delete(node.id);
+      }
+    }
+
+    const visibleInGroup = isCollapsed ? [] : matchedNodes;
+    const collapsedCount = isManuallyCollapsed
+      ? matchedNodes.length
+      : totalInGroup - visibleInGroup.length;
+
     return {
       id: def.id,
       label: def.label,
@@ -330,6 +350,7 @@ export function projectPlane(
       totalInGroup,
       collapsedCount,
       isCollapsed,
+      isManuallyCollapsed,
     };
   });
 
@@ -360,6 +381,6 @@ export function projectPlane(
     dimmedNodeIds,
     edges,
     relationToAnchorByNodeId,
-    isEmptyCompacted: mode === 'compacted' && visibleNodeIds.size === 0,
+    isEmptyCompacted,
   };
 }

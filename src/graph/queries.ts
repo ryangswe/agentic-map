@@ -1,6 +1,7 @@
 import {
   ALL_NODES,
   ALL_EDGES,
+  ALL_TOURS,
   CONCEPTS,
   PROBLEMS,
   ENTITIES,
@@ -16,6 +17,7 @@ import type {
   EdgeKind,
   PlaneId,
 } from './schema.ts';
+import type { Tour } from './tourSchema.ts';
 
 const nodeMap = new Map<string, GraphNode>(ALL_NODES.map((n) => [n.id, n]));
 
@@ -77,6 +79,7 @@ export function matchesFilters(
   domainFilter: DomainId | 'all',
   query: string,
   beyondVibeOnly: boolean,
+  whitespaceOnly = false,
 ): boolean {
   if (
     domainFilter !== 'all' &&
@@ -94,6 +97,10 @@ export function matchesFilters(
     } else if (!node.beyondVibeCoding) {
       return false;
     }
+  }
+
+  if (whitespaceOnly && !isZeroToolWhitespace(node)) {
+    return false;
   }
 
   const trimmed = query.trim().toLowerCase();
@@ -248,12 +255,24 @@ export function getNodeCrossPlaneCounts(nodeId: string): Record<PlaneId, number>
   return counts;
 }
 
-export function isZeroToolWhitespace(node: GraphNode): boolean {
+export function isZeroToolWhitespace(node: GraphNode): node is ProblemNode {
   return (
     node.kind === 'problem' &&
     node.status === 'unsolved' &&
     getProblemCoverage(node.id).targetingEntities.length === 0
   );
+}
+
+export function getWhitespaceProblems(): ProblemNode[] {
+  return PROBLEMS.filter(isZeroToolWhitespace);
+}
+
+export function getTourById(
+  id: string | null | undefined,
+  tours: readonly Tour[] = ALL_TOURS,
+): Tour | undefined {
+  if (!id) return undefined;
+  return tours.find((tour) => tour.id === id);
 }
 
 export function getNodesForPlane(plane: PlaneId): GraphNode[] {
