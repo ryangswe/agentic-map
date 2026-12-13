@@ -5,6 +5,18 @@ Full rationale for this theme's decisions, newest first. The lean, auto-loaded i
 
 ---
 
+## 2026-12-12 — Modeled Guided Tours as declarative graph-validated data with Presenter Mode
+
+**Status:** live, indexed
+
+**Context.** As `agenticmap.dev` expanded past 35 nodes toward ~56+ nodes and began supporting YouTube walkthroughs and structured learning, first-time readers needed narrative entry points across all three spatial planes without turning the codebase into brittle hardcoded wizard flows.
+
+**Decision.** Define Guided Tours as a declarative, strongly typed data contract (`src/graph/tourSchema.ts` + `src/data/tours.ts`) validated deterministically by `scripts/validate-graph.ts` (node existence, plane consistency, highlight visibility, non-empty narration) and exposed via shareable `?tour=<slug>&step=<n>` URL state, bottom-center `TourRail` (`showInspector: false` default with 1-click Inspect), and a `P` Presenter Mode for clean 16:9 recording.
+
+**Rejected.** Hardcoding walkthrough choreography inside React components (decays silently when node IDs or planes change and blocks community-authored tours) or authoring standalone Markdown slide decks decoupled from the live interactive property graph.
+
+---
+
 ## 2026-12-12 — Kept agentic-map separate at agenticmap.dev with a thin optional integration seam
 
 **Status:** live, indexed

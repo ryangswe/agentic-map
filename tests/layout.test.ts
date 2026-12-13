@@ -162,7 +162,7 @@ describe('layout.ts — deterministic spatial geometry & corridor routing', () =
     }
   });
 
-  it('maintains all geometric invariants across ALL 35 nodes anchored on ALL 3 planes (focus & compacted)', () => {
+  it('maintains all geometric invariants across all graph nodes anchored on all 3 planes (focus & compacted)', () => {
     for (const anchor of ALL_NODES) {
       for (const p of PLANES) {
         for (const compactSamePlane of [false, true]) {

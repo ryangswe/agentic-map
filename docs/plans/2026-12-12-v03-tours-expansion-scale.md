@@ -1,7 +1,7 @@
 # v0.3 — Guided Storytelling Tours, Editorial Expansion & Lightweight Scale UX
 
 - **Date:** 2026-12-12
-- **Status:** In progress
+- **Status:** Done
 - **Branch:** `feat/v03-tours-expansion-scale`
 - **Source:** Owner-approved v0.3 scope after PR #2 public launch on `https://agenticmap.dev`
 - **Owner time, total:** ~20–30 minutes (Gate 1 approval + PR/editorial review at Gate 2)
@@ -107,7 +107,7 @@ Turn `agenticmap.dev` from a 35-node static reference map into a narrative-capab
 
 ### T5 — Checkpoint, Real Browser QA, Independent Review & Closeout
 
-- **Status:** Pending
+- **Status:** Complete
 - **Depends on:** T4
 - **Objective:** Run `/checkpoint` and live browser QA across `1440×900`, `1280×800` (Dark + Light, Tour stepping, Presenter Mode, `<55%` LOD, manual group collapse, Whitespace filter), and `390×844` mobile; dispatch independent `reviewer` on the plan and full diff; reproduce and fix all Critical/Major findings (plus worthwhile polish); bump `package.json` to `0.3.0`; record durable decisions in `docs/decisions.md` and `docs/decisions/*.md`; compress execution log into Completion summary and open PR for owner review.
 - **Success criteria:**
@@ -140,4 +140,46 @@ T2 and T3 run concurrently after T1 commits the shared tour/URL contracts, valid
 
 ## Completion summary
 
-*(Populated on Done.)*
+- **Delivered:** Shipped `agentic-map` v0.3.0 on branch `feat/v03-tours-expansion-scale` (ready for owner review & merge into `main`):
+  - **OSS Contributor Hygiene (T1):** Dual licensing (`LICENSE` MIT + `CONTENT-LICENSE` CC-BY-4.0), `CONTRIBUTING.md`, GitHub Issue templates (`propose-node`, `challenge-claim`, `bug-report`, `config`), PR template, and verified external-PR CI compatibility.
+  - **Editorial Expansion & 4 Flagship Guided Tours (T2):** Expanded the property graph from 35 → **56 nodes** (18 concepts, 18 problems, 20 entities) and 61 → **111 disciplined edges**, balancing thin spots (`personal`, `verification-trust`, `substrate-context`), preserving 5 honest `0 tools` whitespace problems, stamping `lastReviewed: '2026-12-12'` strictly on the 21 new nodes, and authoring 4 graph-validated 6-step guided tours (24 steps total) in `src/data/tours.ts`.
+  - **Scale UX Pure Engine & Tests (T3):** Added manual group collapse (`manuallyCollapsedGroups` + `isManuallyCollapsed`) across all layout modes including all-collapsed edge cases, `computeFocusTransform` camera framing, `whitespaceOnly` filter lens + `getWhitespaceProblems()`/`getTourById()`, and expanded native Node unit tests to **24 passing tests** across 4 suites.
+  - **Guided Tours UI, Presenter Mode & Scale UX (T4):** Built `TourPickerDialog`, `TourRail` (`←`/`→`, Copy step link, `showInspector: false` default + 1-click Inspect), `P` Presenter Mode for clean 16:9 recording, eased rAF camera choreography (honoring `prefers-reduced-motion`), Semantic Zoom Overview LOD (`<55%`), interactive group header collapse/expand, Problems-plane `0 tools (5)` lens, and `⌘K` Tours + Whitespace search.
+  - **Decisions & Release Hygiene (T5):** Recorded durable decisions for declarative graph-validated guided tours and dual licensing (`docs/decisions.md`, `docs/decisions/architecture.md`, `docs/decisions/process.md`) and bumped `package.json` to `0.3.0`.
+- **Deviations from the approved plan:**
+  - Kept `query: string` as the 3rd parameter of `matchesFilters(node, domainFilter, query, beyondVibeOnly, whitespaceOnly = false)` and `contentBounds: Rect` as the 1st parameter of `computeFitTransform` to preserve full backward compatibility with existing callers.
+  - When both a Guided Tour and `NodeInspector` are open on desktop (or on `<= 1120px` desktops during a tour), docked `TourRail` cleanly on the bottom-left and hid `LayerStack` so zero HUD elements overlap at any width.
+- **Follow-ups:** Defer canvas minimap, regional auto-clustering (until any single plane reaches ~35–40+ nodes), multi-hop pathfinder, and optional external-study / mastery API seam to v0.4+.
+- **Review:** Independent `reviewer` (`CHANGES_REQUIRED`: 0 Critical, 3 Major, 3 Minor) + live browser QA surfaced 3 Major findings and 3 Minor items. All were reproduced before fixing and re-verified live:
+  - **Major #1 (`TourRail` vs `LayerStack`/`ZoomLegendBar` overlap with Inspector open at `1440×900`, `1280×800`, and `901–1072px`):** Reproduced live (`26.91px` overlap at `1440×900`, `109.95px` + `7.21px` at `1280×800`); fixed via corridor centering + bottom-left docking when Inspector is open; re-verified `0px` overlap across `1440×900`, `1280×800`, and `960×800` (both with and without Inspector).
+  - **Major #2 (Mobile `390×844` `.topbar-actions` overflow on Problems plane):** Confirmed missing `flex-wrap: wrap` in `src/styles/app.css:300-304`; fixed with `flex-wrap: wrap; max-inline-size: 100%;`; re-verified live on `/?plane=problems` at `390×844` with all 6 action buttons strictly inside `[0, 390]` and `0px` horizontal overflow.
+  - **Major #3 (`TourRail` primary `Next`/`Finish` CTA contrast failure):** Reproduced via WCAG luminance check (`4.32:1` dark, `3.07:1` light vs `4.5:1` AA); switched to `var(--btn-primary-bg)` + `#ffffff` (`6.29:1` dark, `7.90:1` light); re-verified live in Dark & Light themes.
+  - **Minor #4–#6:** Widened collapsed group bars to `304×44px` with single-line ellipsis truncation, inverted `.atlas-zone-toggle` to valid `<h2><button>` accordion markup, tracked/cleared `TourRail` clipboard timer ref, fixed `onToggleWhitespace` plane jump when disabling, updated `tests/layout.test.ts` title and `README.md` Project Layout, and clamped `.lod-overview .node-title` to 2 lines (verified `0` overflows across all 18 Foundations nodes at `54%` zoom).
+- **Checks:**
+  ```text
+  $ npm run typecheck
+  exit 0
+  > tsc -b --noEmit
+
+  $ npm test
+  exit 0
+  # tests 24 | suites 4 | pass 24 | fail 0
+
+  $ npm run validate:graph
+  exit 0
+  Graph check: 56 nodes (18 concepts, 18 problems, 20 entities), 111 edges, 4 tours (24 steps).
+  Graph validation PASSED.
+
+  $ npm run validate:workflow
+  exit 0
+  workflow check: all passed
+
+  $ npm run build
+  exit 0
+  ✓ 1654 modules transformed.
+  dist/assets/index-BzINFwhh.css  61.89 kB │ gzip:  12.59 kB
+  dist/assets/index-BwTgkm1j.js  401.07 kB │ gzip: 122.81 kB
+
+  Live check: http://localhost:5175/ verified in real browser across 1440×900, 1280×800 (Dark + Light, Presenter Mode, Tour+Inspector), 960×800, and 390×844 mobile — 0 console errors, 0 failed network requests, 0 HUD overlaps, 0 LOD card text overflows.
+  ```
+- **Missed by:** n/a

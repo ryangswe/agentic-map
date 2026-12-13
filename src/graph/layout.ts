@@ -797,8 +797,8 @@ function placeCollapsedBars(
 ): void {
   if (collapsed.length === 0) return;
 
-  const barWidth = 248;
-  const barHeight = 40;
+  const barWidth = 304;
+  const barHeight = 44;
   const barGapX = 16;
   const barGapY = 12;
   const barsPerRow = Math.min(3, Math.max(1, collapsed.length));

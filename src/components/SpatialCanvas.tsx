@@ -764,16 +764,18 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
                   ) : (
                     <div className="atlas-zone-header">
                       {canCollapseManually ? (
-                        <button
-                          type="button"
-                          className="atlas-zone-toggle"
-                          aria-expanded="true"
-                          title={`Collapse ${group.label}`}
-                          onClick={() => onToggleGroupCollapse?.(group.id)}
-                        >
-                          <ChevronDown size={13} aria-hidden="true" />
-                          <h2 className="atlas-zone-title">{displayTitle}</h2>
-                        </button>
+                        <h2 className="atlas-zone-heading">
+                          <button
+                            type="button"
+                            className="atlas-zone-toggle"
+                            aria-expanded="true"
+                            title={`Collapse ${group.label}`}
+                            onClick={() => onToggleGroupCollapse?.(group.id)}
+                          >
+                            <ChevronDown size={13} aria-hidden="true" />
+                            <span>{displayTitle}</span>
+                          </button>
+                        </h2>
                       ) : (
                         <h2 className="atlas-zone-title">{displayTitle}</h2>
                       )}

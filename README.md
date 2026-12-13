@@ -43,10 +43,10 @@ npm run check              # Full checkpoint (all of the above)
 
 ## Project Layout
 
-- `src/graph/schema.ts` — Shared graph contract (`GraphNode`, `GraphEdge`, `PlaneId`, `DomainId`, group IDs, status enums)
+- `src/graph/schema.ts` & `src/graph/tourSchema.ts` — Shared graph & guided-tour contracts (`GraphNode`, `GraphEdge`, `Tour`, `TourStep`, `PlaneId`, `DomainId`, group IDs, status enums)
 - `src/graph/` — Pure traversal, anchor compaction, URL state, and deterministic layout/corridor edge routing (`queries.ts`, `compaction.ts`, `urlState.ts`, `layout.ts`)
-- `src/data/` — Curated graph content split by node kind (`concepts.ts`, `problems.ts`, `entities.ts`, `edges.ts`)
-- `src/components/` — Custom pan/zoom `SpatialCanvas`, floating HUD (`TopBar`, `LayerStack`, `ScopePill`, `ZoomLegendBar`), `NodeInspector`, `CommandPalette`, `LegendDialog`, and `ThemeToggle`
+- `src/data/` — Curated graph content and guided tours (`concepts.ts`, `problems.ts`, `entities.ts`, `edges.ts`, `tours.ts`)
+- `src/components/` — Custom pan/zoom `SpatialCanvas` (with Semantic Zoom LOD, eased camera, and manual group collapse), floating HUD (`TopBar`, `LayerStack`, `ScopePill`, `ZoomLegendBar`, `TourRail`), `TourPickerDialog`, `NodeInspector`, `CommandPalette`, `LegendDialog`, and `ThemeToggle`
 - `scripts/validate-graph.ts` — Deterministic graph validator (duplicate IDs, dangling edges, semantic edge endpoint rules, group IDs, `lastReviewed` format)
 - `tests/` — Native `node --test` suites verifying compaction, URL migration, and zero-overlap geometry invariants across all planes and anchor states
 

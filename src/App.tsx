@@ -493,8 +493,13 @@ export function App() {
             whitespaceOnly={whitespaceOnly}
             whitespaceCount={whitespaceCount}
             onToggleWhitespace={() => {
-              setPlane('problems');
-              setWhitespaceOnly((prev) => !prev);
+              setWhitespaceOnly((prev) => {
+                const next = !prev;
+                if (next) {
+                  setPlane('problems');
+                }
+                return next;
+              });
             }}
             tourActive={tourActive}
             onOpenTours={() => {

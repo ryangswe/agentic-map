@@ -299,7 +299,9 @@ kbd {
 
 .topbar-actions {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
+  max-inline-size: 100%;
   gap: 0.4rem;
 }
 
@@ -805,10 +807,22 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.6rem;
   padding-block: 10px;
-  padding-inline: 16px;
+  padding-inline: 14px;
   border-style: dashed;
+}
+
+.atlas-zone.is-collapsed .atlas-zone-title {
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.atlas-zone.is-collapsed .atlas-zone-meta {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .atlas-zone-header {
@@ -2027,6 +2041,11 @@ dialog.atlas-dialog.command-palette {
 }
 
 /* Interactive Zone Collapse / Expand */
+.atlas-zone-heading {
+  margin: 0;
+  line-height: 1.2;
+}
+
 .atlas-zone-toggle {
   pointer-events: auto;
   display: inline-flex;
@@ -2037,6 +2056,11 @@ dialog.atlas-dialog.command-palette {
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--ink-secondary);
   cursor: pointer;
   transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
@@ -2045,10 +2069,6 @@ dialog.atlas-dialog.command-palette {
 .atlas-zone-toggle:hover {
   background: var(--bg-hover);
   border-color: var(--border-subtle);
-  color: var(--ink-primary);
-}
-
-.atlas-zone-toggle:hover .atlas-zone-title {
   color: var(--ink-primary);
 }
 
@@ -2072,6 +2092,8 @@ dialog.atlas-dialog.command-palette {
   align-items: center;
   gap: 0.35rem;
   min-inline-size: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 /* Tour Highlight Ring on SpatialCanvas */
@@ -2118,17 +2140,22 @@ dialog.atlas-dialog.command-palette {
 }
 
 .atlas-canvas.lod-overview .node-title {
-  font-size: 1.02rem;
+  font-size: 0.94rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.22;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .atlas-canvas.lod-overview .atlas-zone-meta {
   display: none;
 }
 
-.atlas-canvas.lod-overview .atlas-zone-title {
-  font-size: 0.88rem;
+.atlas-canvas.lod-overview .atlas-zone-title,
+.atlas-canvas.lod-overview .atlas-zone-toggle {
+  font-size: 0.86rem;
 }
 
 /* Tour Picker Modal Dialog */
@@ -2280,10 +2307,10 @@ dialog.atlas-dialog.tour-picker-dialog {
 .atlas-tour-rail {
   position: absolute;
   inset-block-end: 16px;
-  inset-inline-start: calc(50% - var(--inspector-reserve, 0px) / 2);
+  inset-inline-start: calc(50% + 51px);
   transform: translateX(-50%);
   z-index: 25;
-  inline-size: min(520px, calc(100vw - 260px - 220px - var(--inspector-reserve, 0px)));
+  inline-size: min(520px, calc(100vw - 512px));
   min-inline-size: 320px;
   border-radius: var(--radius-xl);
   background: var(--bg-hud);
@@ -2297,6 +2324,8 @@ dialog.atlas-dialog.tour-picker-dialog {
 
 .atlas-tour-rail.is-presenter {
   inset-block-end: 24px;
+  inset-inline-start: calc(50% - var(--inspector-reserve, 0px) / 2);
+  transform: translateX(-50%);
   inline-size: min(680px, calc(100vw - 48px - var(--inspector-reserve, 0px)));
 }
 
@@ -2465,16 +2494,17 @@ dialog.atlas-dialog.tour-picker-dialog {
 }
 
 .tour-nav-btn.is-primary {
-  background: var(--plane-foundations);
-  border-color: var(--plane-foundations);
-  color: #0b0e14;
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: #ffffff;
   font-weight: 700;
 }
 
 .tour-nav-btn.is-primary:hover {
   filter: brightness(1.08);
-  background: var(--plane-foundations);
-  border-color: var(--plane-foundations);
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: #ffffff;
 }
 
 .tour-inspect-btn.is-active {
@@ -2516,16 +2546,30 @@ dialog.atlas-dialog.tour-picker-dialog {
 }
 
 /* Responsive clearance when TourRail is active alongside HUD/Inspector */
-@media (max-width: 1220px) {
-  .atlas-viewport.has-tour.has-inspector .atlas-tour-rail:not(.is-presenter) {
+.atlas-viewport.has-tour.has-inspector .atlas-tour-rail:not(.is-presenter) {
+  inset-inline-start: 16px;
+  transform: none;
+  inline-size: min(500px, calc(100vw - 32px - 196px - var(--inspector-reserve, 0px)));
+}
+
+.atlas-viewport.has-tour.has-inspector .atlas-layer-stack {
+  display: none;
+}
+
+@media (max-width: 1120px) {
+  .atlas-viewport.has-tour .atlas-tour-rail:not(.is-presenter) {
     inset-inline-start: 16px;
     transform: none;
-    inline-size: min(440px, calc(100vw - 32px - var(--inspector-reserve, 0px)));
-    inset-block-end: 72px;
+    inline-size: min(500px, calc(100vw - 32px - 196px - var(--inspector-reserve, 0px)));
   }
 
-  .atlas-viewport.has-tour.has-inspector .atlas-layer-stack {
+  .atlas-viewport.has-tour .atlas-layer-stack {
     display: none;
+  }
+
+  .atlas-viewport.has-tour.has-inspector .atlas-tour-rail:not(.is-presenter) {
+    inset-block-end: 68px;
+    inline-size: min(460px, calc(100vw - 32px - var(--inspector-reserve, 0px)));
   }
 }
 
@@ -2536,7 +2580,8 @@ dialog.atlas-dialog.tour-picker-dialog {
   }
 
   .atlas-tour-rail,
-  .atlas-tour-rail.is-presenter {
+  .atlas-tour-rail.is-presenter,
+  .atlas-viewport.has-tour .atlas-tour-rail:not(.is-presenter) {
     inset-inline: 12px;
     inset-block-end: 12px;
     transform: none;
