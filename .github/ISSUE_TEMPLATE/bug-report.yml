@@ -1,0 +1,21 @@
+name: Bug / Layout Issue
+description: Report a visual overlap, broken keyboard shortcut, URL state bug, or mobile viewport issue.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: URL State (if reproducible via query params)
+      placeholder: e.g., https://agenticmap.dev/?plane=problems&anchor=cognition-devin
+  - type: input
+    id: viewport
+    attributes:
+      label: Browser & Viewport Size
+      placeholder: e.g., Chrome 135 on macOS, 1280x800 (Dark theme)
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce & Expected Behavior
+    validations:
+      required: true

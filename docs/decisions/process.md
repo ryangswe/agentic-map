@@ -5,6 +5,18 @@ Full rationale for this theme's decisions, newest first. The lean, auto-loaded i
 
 ---
 
+## 2026-12-12 — Adopted dual licensing (MIT code + CC-BY-4.0 editorial content)
+
+**Status:** live, indexed
+
+**Context.** `agentic-map` combines reusable TypeScript/React spatial-canvas code with curated, opinionated reference prose, taxonomy, failure modes, and guided-tour narrations under `src/data/` and `docs/`. Plain MIT is idiomatic for code, while Creative Commons Attribution 4.0 International provides clear, human-readable attribution norms when educators, writers, or video creators quote or remix editorial prose and taxonomy.
+
+**Decision.** License repository source code under the MIT License (`LICENSE`) and editorial content under `src/data/` and `docs/` under CC-BY-4.0 (`CONTENT-LICENSE`), documented consistently in `README.md`, `CONTRIBUTING.md`, and `.github/PULL_REQUEST_TEMPLATE.md`.
+
+**Rejected.** Plain MIT for everything (weaker attribution norms for non-code editorial prose/slides) or non-commercial/share-alike licenses like CC-BY-NC/SA (adds unnecessary friction for educators, commercial newsletters, and OSS contributors).
+
+---
+
 ## 2026-12-11 — Adopted the full workflow kit (Claude Code + Antigravity)
 
 **Status:** live, indexed

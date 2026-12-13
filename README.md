@@ -43,10 +43,10 @@ npm run check              # Full checkpoint (all of the above)
 
 ## Project Layout
 
-- `src/graph/schema.ts` — Shared graph contract (`GraphNode`, `GraphEdge`, `PlaneId`, `DomainId`, group IDs, status enums)
+- `src/graph/schema.ts` & `src/graph/tourSchema.ts` — Shared graph & guided-tour contracts (`GraphNode`, `GraphEdge`, `Tour`, `TourStep`, `PlaneId`, `DomainId`, group IDs, status enums)
 - `src/graph/` — Pure traversal, anchor compaction, URL state, and deterministic layout/corridor edge routing (`queries.ts`, `compaction.ts`, `urlState.ts`, `layout.ts`)
-- `src/data/` — Curated graph content split by node kind (`concepts.ts`, `problems.ts`, `entities.ts`, `edges.ts`)
-- `src/components/` — Custom pan/zoom `SpatialCanvas`, floating HUD (`TopBar`, `LayerStack`, `ScopePill`, `ZoomLegendBar`), `NodeInspector`, `CommandPalette`, `LegendDialog`, and `ThemeToggle`
+- `src/data/` — Curated graph content and guided tours (`concepts.ts`, `problems.ts`, `entities.ts`, `edges.ts`, `tours.ts`)
+- `src/components/` — Custom pan/zoom `SpatialCanvas` (with Semantic Zoom LOD, eased camera, and manual group collapse), floating HUD (`TopBar`, `LayerStack`, `ScopePill`, `ZoomLegendBar`, `TourRail`), `TourPickerDialog`, `NodeInspector`, `CommandPalette`, `LegendDialog`, and `ThemeToggle`
 - `scripts/validate-graph.ts` — Deterministic graph validator (duplicate IDs, dangling edges, semantic edge endpoint rules, group IDs, `lastReviewed` format)
 - `tests/` — Native `node --test` suites verifying compaction, URL migration, and zero-overlap geometry invariants across all planes and anchor states
 
@@ -60,8 +60,13 @@ npm run check              # Full checkpoint (all of the above)
 
 ## Contributing
 
-Pull requests proposing new nodes, sharper failure modes, updated market status, or missing edges are welcome. Before opening a PR:
+Pull requests proposing new nodes, sharper failure modes, updated market status, guided tours, or missing edges are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the editorial rubric and schema guide. Before opening a PR:
 
 1. Keep the voice concrete and zero-hype (prefer failure modes and SWE analogs over marketing copy).
 2. Update `lastReviewed` (`YYYY-MM-DD`) only for nodes you actually re-verified.
 3. Run `npm run check` and confirm all checks pass.
+
+## License
+
+- **Code** (`src/` outside `src/data/`, `scripts/`, `tests/`, config): [MIT License](LICENSE).
+- **Editorial content** (`src/data/` graph prose, taxonomy, guided tours, and `docs/`): [Creative Commons Attribution 4.0 International (CC-BY-4.0)](CONTENT-LICENSE). When quoting or remixing the map's taxonomy or writeups, please credit [agenticmap.dev](https://agenticmap.dev).

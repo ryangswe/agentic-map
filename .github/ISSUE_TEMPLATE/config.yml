@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Live Spatial Atlas
+    url: https://agenticmap.dev
+    about: Explore the live Agentic Computing Map before proposing a node or change.

@@ -267,4 +267,182 @@ export const ENTITIES: EntityNode[] = [
     url: 'https://n8n.io',
     lastReviewed: '2026-11-28',
   },
+  {
+    id: 'a2a-protocol',
+    kind: 'entity',
+    ecosystemGroup: 'runtimes-protocols',
+    entityType: 'protocol',
+    title: 'Agent2Agent (A2A) Protocol',
+    shortLabel: 'A2A Protocol',
+    stratum: 'coordination-topology',
+    domains: ['universal', 'enterprise'],
+    marketStatus: 'early',
+    summary:
+      'Open cross-vendor specification (initiated by Google under Linux Foundation governance) for agent capability discovery ("Agent Cards") and async task handoffs across separate runtimes.',
+    whatItIs:
+      'HTTP/JSON-RPC interoperability protocol designed to complement MCP (agent-to-tool) by standardizing how opaque agents delegate long-running tasks to one another.',
+    marketReality:
+      'Broad enterprise vendor alignment on paper, though real cross-org multi-agent delegation remains early outside curated suites and still inherits multi-hop error compounding.',
+    tradeoffs: [
+      'Standardizes wire handoffs between agents, not semantic verification, taint isolation, or cross-vendor billing.',
+      'Lowers friction for distributed multi-agent chains even when one bounded tool loop is far more reliable.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'cursor',
+    kind: 'entity',
+    ecosystemGroup: 'harnesses-workflows',
+    entityType: 'tool',
+    title: 'Cursor',
+    shortLabel: 'Cursor',
+    stratum: 'tools-runtime',
+    domains: ['swe'],
+    marketStatus: 'consolidated',
+    summary:
+      'AI-native code editor blending fast inline diffs, codebase indexing, scoped `.cursor/rules`, and asynchronous cloud agents—competing head-on with frontier lab harnesses.',
+    whatItIs:
+      'Category-defining VS Code fork combining tab prediction, multi-file interactive edits, MCP tooling, and background cloud runs inside one IDE.',
+    marketReality:
+      'Established market leader of the AI-IDE wave, now facing relentless margin and bundling pressure from frontier labs (Claude Code, Codex) and Cognition/Windsurf.',
+    tradeoffs: [
+      'Fast multi-file generation accelerates output while exposing unrequested side-effect risk and `.cursor/rules` bloat.',
+      'Editor-centric conventions and session state create switching friction alongside CLI-first lab tools.',
+    ],
+    url: 'https://cursor.com',
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'openai-codex',
+    kind: 'entity',
+    ecosystemGroup: 'harnesses-workflows',
+    entityType: 'tool',
+    title: 'OpenAI Codex',
+    shortLabel: 'OpenAI Codex',
+    stratum: 'tools-runtime',
+    domains: ['swe'],
+    marketStatus: 'consolidated',
+    summary:
+      'OpenAI’s first-party coding harness pairing an open-source local CLI (`AGENTS.md` and skills) with cloud-sandboxed parallel tasks wired directly to GitHub PRs.',
+    whatItIs:
+      'Lab-owned coding suite combining isolated cloud microVM execution for async PR tasks with a terminal loop backed by frontier reasoning models.',
+    marketReality:
+      'Illustrates lab vertical integration alongside Claude Code: frontier model subscriptions increasingly bundle full coding harnesses directly.',
+    tradeoffs: [
+      'Parallel cloud delegation speeds prototyping while amplifying PR review bottlenecks and token consumption.',
+      'Heavy multi-turn reasoning loops on large repos burn quota rapidly if checks loop.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'openhands',
+    kind: 'entity',
+    ecosystemGroup: 'harnesses-workflows',
+    entityType: 'oss-project',
+    title: 'OpenHands',
+    shortLabel: 'OpenHands',
+    stratum: 'tools-runtime',
+    domains: ['swe'],
+    marketStatus: 'crowded',
+    summary:
+      'Open-source coding agent platform (formerly OpenDevin) offering model-agnostic container sandboxing, CLI/cloud harnesses, and SWE benchmark tooling.',
+    whatItIs:
+      'Community-driven, bring-your-own-model alternative to closed lab harnesses built around an event-stream runtime with isolated shell and browser tools.',
+    marketReality:
+      'Leading open-source SWE agent baseline, operating in a crowded tier squeezed between bundled frontier-lab harnesses and VC-backed commercial suites.',
+    tradeoffs: [
+      'Avoids single-model vendor lock-in, but still relies on external CI and reviewers to catch behavioral regressions.',
+      'Self-hosted multi-turn container loops require disciplined token and retry caps.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'temporal',
+    kind: 'entity',
+    ecosystemGroup: 'runtimes-protocols',
+    entityType: 'oss-project',
+    title: 'Temporal',
+    shortLabel: 'Temporal',
+    stratum: 'tools-runtime',
+    domains: ['universal', 'enterprise'],
+    marketStatus: 'consolidated',
+    summary:
+      'Battle-tested durable execution engine (event-sourced state, retries, timers, signals) widely adopted as the deterministic reliability spine beneath production enterprise agents.',
+    whatItIs:
+      'Pre-AI distributed workflow runtime that checkpoints long-running agent steps across crashes, multi-day waits, and human-approval signals without holding live pods.',
+    marketReality:
+      'Strongest proof that proven distributed systems infrastructure beats greenfield "agent orchestration frameworks" whenever workflows demand real SLAs.',
+    tradeoffs: [
+      'Deterministic workflow replay rules and cluster ops are overkill for quick local CLI prototyping.',
+      'Guarantees step durability and retries, not LLM output accuracy or taint safety.',
+    ],
+    url: 'https://temporal.io',
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'browserbase-stagehand',
+    kind: 'entity',
+    ecosystemGroup: 'runtimes-protocols',
+    entityType: 'company',
+    title: 'Browserbase / Stagehand',
+    shortLabel: 'Browserbase / Stagehand',
+    stratum: 'tools-runtime',
+    domains: ['personal', 'enterprise'],
+    marketStatus: 'crowded',
+    summary:
+      'Managed headless cloud browser fleet (Browserbase) paired with Stagehand—an OSS SDK mixing deterministic Playwright steps with LLM DOM extraction and action caching.',
+    whatItIs:
+      'Hosted browser runtime + hybrid automation layer attempting to survive minor UI/DOM changes without paying full vision-loop latency on every action.',
+    marketReality:
+      'Prominent infrastructure layer for web-browsing agents, competing in a crowded browser-infra niche and structurally unable to defeat consumer walled-garden incentives.',
+    tradeoffs: [
+      'Mitigates minor selector drift and browser hosting pain, but cannot overcome ToS bans, CAPTCHAs, or commerce WAFs.',
+      'Authenticated browser automation widens prompt-injection exposure to hostile third-party web pages.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'braintrust',
+    kind: 'entity',
+    ecosystemGroup: 'verification-observability',
+    entityType: 'company',
+    title: 'Braintrust',
+    shortLabel: 'Braintrust',
+    stratum: 'verification-trust',
+    domains: ['universal', 'swe', 'enterprise'],
+    marketStatus: 'crowded',
+    summary:
+      'AI evaluation, prompt experiment, and production logging platform built to turn live production failures into repeatable CI regression datasets and scorers.',
+    whatItIs:
+      'End-to-end eval and trace workbench helping teams validate prompt, scaffold, and model swaps against real trace slices before deployment.',
+    marketReality:
+      'Notable independent player in an observability category rapidly consolidating into data/APM incumbents (Langfuse/ClickHouse, Arize, Galileo).',
+    tradeoffs: [
+      'Excels at offline dataset regressions and scorer comparison; does not prove behavioral equivalence on arbitrary code PRs.',
+      'LLM-judge scoring still introduces subtle bias and cost drift unless grounded in deterministic checks.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'letta-mem0',
+    kind: 'entity',
+    ecosystemGroup: 'runtimes-protocols',
+    entityType: 'oss-project',
+    title: 'Letta (MemGPT) / Mem0',
+    shortLabel: 'Letta / Mem0',
+    stratum: 'substrate-context',
+    domains: ['universal', 'personal', 'enterprise'],
+    marketStatus: 'early',
+    summary:
+      'Open-source external memory layers—Letta’s OS-inspired self-editing memory blocks and Mem0’s extracted user/session memory APIs—aiming to persist state beyond one chat.',
+    whatItIs:
+      'Dedicated memory middleware separating long-term user and agent state from ephemeral LLM context windows.',
+    marketReality:
+      'Active OSS/startup frontier, squeezed by lab-bundled native memory on consumer apps and plain version-controlled repo files in software engineering.',
+    tradeoffs: [
+      'Automatic memory extraction can accumulate stale assumptions without human-readable diffs or TTLs.',
+      'Adds retrieval/extraction latency and vendor memory schemas compared to explicit plain files.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
 ];

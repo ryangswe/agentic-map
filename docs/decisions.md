@@ -29,6 +29,7 @@ anything the code already shows.
 
 ## Architecture & scope · `docs/decisions/architecture.md`
 
+- 2026-12-12 — Modeled Guided Tours as declarative graph-validated data (`tourSchema.ts` + `tours.ts`, `?tour=&step=`) with Presenter Mode (`P`) rather than hardcoded UI state.
 - 2026-12-12 — Kept agentic-map as a separate public static repo hosted at agenticmap.dev, reserving only a thin optional external-study link and read-only mastery API seam.
 - 2026-12-11 — Replaced the 4-tab UI with a 3-plane anchor-compacted Spatial Atlas on a custom SVG+HTML pan/zoom canvas (over @xyflow/react) with explicit Problem/Entity group fields.
 - 2026-11-28 — Modeled data as a flat typed property graph (`concept`, `problem`, `entity` + sparse typed edges) decoupled from views, because real entities and problems are many-to-many.
@@ -36,5 +37,6 @@ anything the code already shows.
 
 ## Process & tooling · `docs/decisions/process.md`
 
+- 2026-12-12 — Adopted dual licensing: MIT (`LICENSE`) for code and CC-BY-4.0 (`CONTENT-LICENSE`) for editorial graph data and docs (`src/data/`, `docs/`).
 - 2026-12-11 — Adopted the full workflow kit (Claude Code + Antigravity): decisions record, review gates, plans, hooks, and `.agent-workflow/check.py`.
 - 2026-11-28 — Kept `AGENTS.md` as the canonical harness-neutral instruction file with `CLAUDE.md` importing `@AGENTS.md` for seamless switching between Antigravity and Claude Code.

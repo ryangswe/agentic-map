@@ -247,4 +247,168 @@ export const PROBLEMS: ProblemNode[] = [
     ],
     lastReviewed: '2026-11-28',
   },
+  {
+    id: 'benchmark-gaming-eval-drift',
+    kind: 'problem',
+    problemGroup: 'hype-vs-commoditized',
+    title: 'Benchmark Gaming & Eval-to-Prod Drift',
+    shortLabel: 'Benchmark Gaming & Drift',
+    stratum: 'verification-trust',
+    domains: ['universal', 'swe', 'enterprise'],
+    status: 'hype-misdiagnosed',
+    origin: 'technical',
+    beyondVibeCoding: true,
+    summary:
+      'Public agent leaderboards and clean synthetic evals routinely overfit to benchmark scaffolds while masking severe reliability drops on messy production repos and workflows.',
+    whyHard:
+      'Vendors tune harnesses for isolated pass@1 benchmarks, whereas production failures stem from undocumented state, flaky dependencies, ambiguous user intent, and silent model updates.',
+    whoFeelsIt:
+      'Engineering leaders buying agent tools off leaderboard charts, and teams surprised when high-eval prompts regress in production.',
+    whatBreaks: [
+      'Teams pick harnesses from synthetic benchmark rankings and hit immediate walls on private monorepos.',
+      'Unpinned model updates shift tool-call behavior silently while static offline evals remain green.',
+      'LLM-as-a-judge eval pipelines rubber-stamp plausible but broken outputs.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'brittle-gui-dom-automation',
+    kind: 'problem',
+    problemGroup: 'technical-bottlenecks',
+    title: 'Brittle GUI & DOM-Driven Automation',
+    shortLabel: 'Brittle GUI & DOM Loops',
+    stratum: 'tools-runtime',
+    domains: ['personal', 'enterprise'],
+    status: 'active-frontier',
+    origin: 'technical',
+    summary:
+      'Automating web apps and desktop software without stable APIs relies on volatile DOM trees, dynamic CSS selectors, and vision-coordinate guesses whose errors compound over long paths.',
+    whyHard:
+      'Consumer and legacy GUIs optimize for visual layouts, A/B experiments, and human eyes rather than stable machine contracts—so 95% per-click accuracy fails more than half of 15-step workflows.',
+    whoFeelsIt:
+      'Personal assistant builders, enterprise RPA replacement teams, and browser automation engineers.',
+    whatBreaks: [
+      'Routine UI redesigns, cookie modals, or A/B tests derail browser workflows mid-form or mid-checkout.',
+      'Vision-based coordinate clicking burns seconds and thousands of tokens per trivial UI action.',
+      'Shadow DOMs, canvas renderers, and OS dialogs hide interactive state from standard DOM hooks.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'unpredictable-token-costs',
+    kind: 'problem',
+    problemGroup: 'economic-incentive',
+    title: 'Unpredictable Inference & Token Cost Spikes',
+    shortLabel: 'Token Cost Spikes',
+    stratum: 'substrate-context',
+    domains: ['universal', 'enterprise'],
+    status: 'active-frontier',
+    origin: 'economic-incentive',
+    summary:
+      'Autonomous retry loops, broken KV prefix caches, and parallel subagent fan-out produce nonlinear token burn where a single stuck run costs 20x–100x normal usage.',
+    whyHard:
+      'Every turn in a tool loop re-ingests growing history and tool schemas; when checks fail repeatedly or prompt headers mutate, spend scales quadratically with loop depth.',
+    whoFeelsIt:
+      'SaaS builders pricing flat-seat agent products on thin gross margins, and enterprises piloting background agent fleets.',
+    whatBreaks: [
+      'Flat-rate coding and ops subscriptions flip deeply unprofitable on heavy autonomous users.',
+      'Minor dynamic prompt edits invalidate KV prefix caches and multiply input costs overnight.',
+      'Teams strip context or cap turns prematurely to save spend, causing silent quality drops.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'enterprise-audit-residency',
+    kind: 'problem',
+    problemGroup: 'economic-incentive',
+    title: 'Enterprise Auditability, Data Residency & Liability',
+    shortLabel: 'Audit & Data Residency',
+    stratum: 'security-agency',
+    domains: ['enterprise'],
+    status: 'unsolved',
+    origin: 'organizational',
+    summary:
+      'Regulated organizations require tamper-evident decision provenance, regional data residency, and clear legal liability before delegating real writes—needs at odds with opaque cloud model loops.',
+    whyHard:
+      'When probabilistic models choose tool parameters dynamically, standard RBAC logs cannot reconstruct why an action happened, and third-party model APIs complicate SOC2, GDPR, and HIPAA boundaries.',
+    whoFeelsIt:
+      'Finance, healthcare, and legal platform teams stuck in security review unable to graduate agents past read-only pilots.',
+    whatBreaks: [
+      'Procurement stalls indefinitely when vendors cannot guarantee zero retention or strict regional VPC residency.',
+      'Auditors cannot assign clear accountability between human delegator, harness vendor, and model provider.',
+      'Full trajectory logging for compliance clashes with PII redaction and least-privilege telemetry rules.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'instruction-bloat-conflicts',
+    kind: 'problem',
+    problemGroup: 'human-ux-friction',
+    title: 'Instruction Bloat & Conflicting Rules/Skills',
+    shortLabel: 'Rule Bloat & Conflicts',
+    stratum: 'substrate-context',
+    domains: ['swe', 'personal'],
+    status: 'active-frontier',
+    origin: 'ux-human',
+    beyondVibeCoding: true,
+    summary:
+      'Teams repeatedly patch agent mistakes by appending lines to CLAUDE.md, AGENTS.md, and skill folders until hundreds of competing prose directives crowd out the real task.',
+    whyHard:
+      'Unlike strict config files that throw errors on duplicate keys, LLMs silently average or drop conflicting prose rules—and nobody prunes directives written for last month’s edge case.',
+    whoFeelsIt:
+      'Engineering teams sharing repo rulebooks and power users installing dozens of community skills and MCP servers.',
+    whatBreaks: [
+      'Agents obey a stale style preference on line 180 while ignoring a critical safety rule on line 12.',
+      'Always-on rules and skill descriptions eat working context before the agent inspects a single file.',
+      'Incompatible harness directories force teams to maintain drifting copies across tools.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'over-agentifying-workflows',
+    kind: 'problem',
+    problemGroup: 'hype-vs-commoditized',
+    title: 'Over-Agentifying Deterministic Workflows',
+    shortLabel: 'Over-Agentifying Work',
+    stratum: 'coordination-topology',
+    domains: ['universal', 'enterprise'],
+    status: 'hype-misdiagnosed',
+    origin: 'organizational',
+    beyondVibeCoding: true,
+    summary:
+      'Replacing predictable scripts, SQL queries, or workflow DAGs with open-ended LLM tool loops trades deterministic latency, cost, and reliability for unnecessary improvisation.',
+    whyHard:
+      'Executive pressure to "ship autonomous agents" rewards flashy loop frameworks over boring deterministic code—even when the underlying business logic has fixed, well-defined branches.',
+    whoFeelsIt:
+      'Platform engineers stuck babysitting flaky agent pipelines doing work a 50-line state machine handles reliably.',
+    whatBreaks: [
+      '99% reliable operational pipelines collapse to ~70% end-to-end reliability under probabilistic routing.',
+      'Routine formatting and routing latency balloons from milliseconds to tens of seconds.',
+      'On-call engineers cannot deterministically replay failed execution paths during incidents.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
+  {
+    id: 'stale-personal-memory-drift',
+    kind: 'problem',
+    problemGroup: 'human-ux-friction',
+    title: 'Stale Memory & Silent Personal Context Drift',
+    shortLabel: 'Stale Personal Memory',
+    stratum: 'substrate-context',
+    domains: ['personal'],
+    status: 'unsolved',
+    origin: 'ux-human',
+    summary:
+      'Personal assistants silently accumulate outdated facts, one-off preferences, and guessed habits in opaque memory stores—steering future actions with no diff history or expiration.',
+    whyHard:
+      'Human preferences shift with context and time, yet extracted memory snippets lack provenance, TTLs, confidence bounds, or versioned controls to inspect and roll back drift.',
+    whoFeelsIt:
+      'Consumers and knowledge workers whose assistants keep acting on an old employer, past location, or misunderstood one-time instruction.',
+    whatBreaks: [
+      'Assistants draft messages or make recommendations using stale assumptions captured months earlier.',
+      'Users cannot audit, diff, or undo why an assistant suddenly adopted an unwanted habit.',
+      'Work, personal, and sensitive family contexts bleed together inside one unpartitioned memory store.',
+    ],
+    lastReviewed: '2026-12-12',
+  },
 ];

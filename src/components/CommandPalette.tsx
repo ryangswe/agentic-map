@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Search, X } from 'lucide-react';
-import { ALL_NODES } from '../data/index.ts';
+import { Compass, Search, X } from 'lucide-react';
+import { ALL_NODES, ALL_TOURS } from '../data/index.ts';
 import {
   CONCEPT_MATURITY_LABELS,
   DOMAINS,
@@ -11,12 +11,19 @@ import {
   PROBLEM_STATUS_LABELS,
 } from '../graph/schema.ts';
 import type { GraphNode, PlaneId } from '../graph/schema.ts';
+import type { Tour } from '../graph/tourSchema.ts';
+import { isZeroToolWhitespace } from '../graph/queries.ts';
 
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
   onSelectNode: (nodeId: string, plane: PlaneId) => void;
+  onSelectTour: (tourId: string) => void;
 }
+
+type PaletteResult =
+  | { kind: 'tour'; tour: Tour }
+  | { kind: 'node'; node: GraphNode };
 
 const PLANE_BADGE_LABELS: Record<GraphNode['kind'], string> = {
   concept: '◆ 01 Foundations',
@@ -46,9 +53,31 @@ function getNodeStatusLabel(node: GraphNode): { label: string; className: string
   }
 }
 
+function scoreTourMatch(tour: Tour, query: string): number {
+  const titleLower = tour.title.toLowerCase();
+  const subLower = tour.subtitle.toLowerCase();
+  const audienceLower = tour.audience.toLowerCase();
+
+  if (query === 'tour' || query === 'tours' || query === 'guided') return 0;
+  if (titleLower.startsWith(query)) return 0;
+  if (titleLower.includes(query)) return 1;
+  if (subLower.includes(query) || audienceLower.includes(query) || tour.id.includes(query)) {
+    return 2;
+  }
+  const stepsText = tour.steps.map((s) => `${s.headline} ${s.narration}`).join(' ').toLowerCase();
+  return stepsText.includes(query) ? 3 : -1;
+}
+
 function scoreNodeMatch(node: GraphNode, query: string): number {
   const titleLower = node.title.toLowerCase();
   const shortLower = node.shortLabel.toLowerCase();
+
+  if (
+    (query === 'whitespace' || query === '0 tools' || query === 'unsolved') &&
+    isZeroToolWhitespace(node)
+  ) {
+    return 0;
+  }
 
   if (titleLower.startsWith(query) || shortLower.startsWith(query)) return 0;
   if (titleLower.includes(query) || shortLower.includes(query)) return 1;
@@ -61,10 +90,13 @@ function scoreNodeMatch(node: GraphNode, query: string): number {
     .join(' ')
     .toLowerCase();
 
+  const whitespaceHint = isZeroToolWhitespace(node) ? 'whitespace 0 tools zero tools' : '';
+
   if (
     node.id.toLowerCase().includes(query) ||
     node.summary.toLowerCase().includes(query) ||
-    domainText.includes(query)
+    domainText.includes(query) ||
+    whitespaceHint.includes(query)
   ) {
     return 2;
   }
@@ -91,7 +123,12 @@ function scoreNodeMatch(node: GraphNode, query: string): number {
   return deepFields.toLowerCase().includes(query) ? 3 : -1;
 }
 
-export function CommandPalette({ open, onClose, onSelectNode }: CommandPaletteProps) {
+export function CommandPalette({
+  open,
+  onClose,
+  onSelectNode,
+  onSelectTour,
+}: CommandPaletteProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -157,27 +194,54 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
 
   const { groups, flatResults } = useMemo(() => {
     if (!trimmedQuery) {
-      const grouped = PLANES.map((plane) => {
-        const items = ALL_NODES.filter((n) => n.kind === plane.nodeKind);
-        return { plane, items };
+      const tourGroup =
+        ALL_TOURS.length > 0
+          ? [
+              {
+                id: 'tours',
+                label: `Guided Tours (${ALL_TOURS.length})`,
+                items: ALL_TOURS.map((tour): PaletteResult => ({ kind: 'tour', tour })),
+              },
+            ]
+          : [];
+
+      const planeGroups = PLANES.map((plane) => {
+        const items = ALL_NODES.filter((n) => n.kind === plane.nodeKind).map(
+          (node): PaletteResult => ({ kind: 'node', node }),
+        );
+        return {
+          id: plane.id,
+          label: `${plane.index} · ${plane.label} (${items.length})`,
+          items,
+        };
       }).filter((g) => g.items.length > 0);
+
+      const allGroups = [...tourGroup, ...planeGroups];
       return {
-        groups: grouped,
-        flatResults: grouped.flatMap((g) => g.items),
+        groups: allGroups,
+        flatResults: allGroups.flatMap((g) => g.items),
       };
     }
 
-    const ranked = ALL_NODES.map((node) => ({
-      node,
+    const rankedTours = ALL_TOURS.map((tour) => ({
+      item: { kind: 'tour', tour } as PaletteResult,
+      rank: scoreTourMatch(tour, trimmedQuery),
+      sortKey: tour.title,
+    })).filter((entry) => entry.rank >= 0);
+
+    const rankedNodes = ALL_NODES.map((node) => ({
+      item: { kind: 'node', node } as PaletteResult,
       rank: scoreNodeMatch(node, trimmedQuery),
-    }))
-      .filter((entry) => entry.rank >= 0)
-      .sort((a, b) => a.rank - b.rank || a.node.title.localeCompare(b.node.title))
-      .map((entry) => entry.node);
+      sortKey: node.title,
+    })).filter((entry) => entry.rank >= 0);
+
+    const merged = [...rankedTours, ...rankedNodes]
+      .sort((a, b) => a.rank - b.rank || a.sortKey.localeCompare(b.sortKey))
+      .map((entry) => entry.item);
 
     return {
       groups: null,
-      flatResults: ranked,
+      flatResults: merged,
     };
   }, [trimmedQuery]);
 
@@ -200,8 +264,12 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
     }
   }
 
-  function selectNode(node: GraphNode) {
-    onSelectNode(node.id, NODE_KIND_TO_PLANE[node.kind]);
+  function selectResult(result: PaletteResult) {
+    if (result.kind === 'tour') {
+      onSelectTour(result.tour.id);
+    } else {
+      onSelectNode(result.node.id, NODE_KIND_TO_PLANE[result.node.kind]);
+    }
   }
 
   function handleInputKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -217,20 +285,58 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
       e.preventDefault();
       const target = flatResults[safeActiveIndex >= 0 ? safeActiveIndex : 0];
       if (target) {
-        selectNode(target);
+        selectResult(target);
       }
     }
   }
 
-  const activeNode = safeActiveIndex >= 0 ? flatResults[safeActiveIndex] : undefined;
-  const activeOptionId = activeNode ? `${listboxId}-${activeNode.id}` : undefined;
+  const activeItem = safeActiveIndex >= 0 ? flatResults[safeActiveIndex] : undefined;
+  const activeOptionId = activeItem
+    ? `${listboxId}-${activeItem.kind === 'tour' ? `tour-${activeItem.tour.id}` : activeItem.node.id}`
+    : undefined;
 
   let renderIndex = 0;
 
-  const renderResultItem = (node: GraphNode) => {
+  const renderResultItem = (result: PaletteResult) => {
     const idx = renderIndex++;
     const isActive = idx === safeActiveIndex;
+
+    if (result.kind === 'tour') {
+      const { tour } = result;
+      return (
+        <div
+          key={`tour-${tour.id}`}
+          ref={(el) => {
+            itemRefs.current[idx] = el;
+          }}
+          id={`${listboxId}-tour-${tour.id}`}
+          role="option"
+          aria-selected={isActive}
+          className={`command-palette-item ${isActive ? 'is-active' : ''}`}
+          onMouseEnter={() => setActiveIndex(idx)}
+          onClick={() => selectResult(result)}
+        >
+          <div className="command-palette-item-main">
+            <div className="command-palette-item-top">
+              <span className="kind-badge kind-tour">
+                <Compass size={11} aria-hidden="true" />
+                Guided Tour
+              </span>
+              <span className="command-palette-item-title">{tour.title}</span>
+            </div>
+            <span className="command-palette-item-summary">{tour.subtitle}</span>
+          </div>
+
+          <div className="command-palette-item-meta">
+            <span className="origin-badge">{tour.steps.length} steps</span>
+          </div>
+        </div>
+      );
+    }
+
+    const { node } = result;
     const status = getNodeStatusLabel(node);
+    const whitespace = isZeroToolWhitespace(node);
 
     return (
       <div
@@ -243,7 +349,7 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
         aria-selected={isActive}
         className={`command-palette-item ${isActive ? 'is-active' : ''}`}
         onMouseEnter={() => setActiveIndex(idx)}
-        onClick={() => selectNode(node)}
+        onClick={() => selectResult(result)}
       >
         <div className="command-palette-item-main">
           <div className="command-palette-item-top">
@@ -256,6 +362,7 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
         </div>
 
         <div className="command-palette-item-meta">
+          {whitespace && <span className="node-whitespace-tag">0 tools</span>}
           <span className={`status-badge ${status.className}`}>{status.label}</span>
         </div>
       </div>
@@ -282,7 +389,7 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
       <div className="command-palette-search">
         <Search size={17} className="command-palette-search-icon" aria-hidden="true" />
         <label htmlFor={inputId} className="visually-hidden">
-          Search concepts, problems, and ecosystem nodes
+          Search guided tours, concepts, problems, and ecosystem nodes
         </label>
         <input
           ref={inputRef}
@@ -300,7 +407,7 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
             setActiveIndex(0);
           }}
           onKeyDown={handleInputKeyDown}
-          placeholder="Jump to any concept, problem, or ecosystem tool…"
+          placeholder="Search nodes, guided tours, or type 'whitespace'…"
           autoFocus
         />
         <button
@@ -316,20 +423,21 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
       <div
         id={listboxId}
         role="listbox"
-        aria-label="Matching atlas nodes"
+        aria-label="Matching guided tours and atlas nodes"
         className="command-palette-results"
       >
         {flatResults.length === 0 ? (
           <div className="command-palette-empty">
-            No nodes match &ldquo;{query.trim()}&rdquo;. Try a concept, failure mode, or tool name.
+            No matches for &ldquo;{query.trim()}&rdquo;. Try a concept, tool, tour, or
+            &ldquo;whitespace&rdquo;.
           </div>
         ) : groups ? (
           groups.map((group) => {
-            const groupLabelId = `${listboxId}-group-${group.plane.id}`;
+            const groupLabelId = `${listboxId}-group-${group.id}`;
             return (
-              <div key={group.plane.id} role="group" aria-labelledby={groupLabelId}>
+              <div key={group.id} role="group" aria-labelledby={groupLabelId}>
                 <div id={groupLabelId} className="command-palette-group-label">
-                  {group.plane.index} · {group.plane.label} ({group.items.length})
+                  {group.label}
                 </div>
                 {group.items.map(renderResultItem)}
               </div>
@@ -346,14 +454,14 @@ export function CommandPalette({ open, onClose, onSelectNode }: CommandPalettePr
             <kbd>↑</kbd> <kbd>↓</kbd> navigate
           </span>
           <span>
-            <kbd>↵</kbd> jump to plane
+            <kbd>↵</kbd> open
           </span>
           <span>
             <kbd>esc</kbd> close
           </span>
         </div>
         <span aria-live="polite" aria-atomic="true">
-          {flatResults.length} {flatResults.length === 1 ? 'node' : 'nodes'}
+          {flatResults.length} {flatResults.length === 1 ? 'result' : 'results'}
         </span>
       </div>
     </dialog>

@@ -28,6 +28,7 @@ export interface PositionedGroup {
   totalCount: number;
   collapsedCount: number;
   isCollapsed?: boolean;
+  isManuallyCollapsed?: boolean;
 }
 
 export interface RoutedEdge {
@@ -62,6 +63,13 @@ export interface ViewportTransform {
   x: number;
   y: number;
   scale: number;
+}
+
+export interface FocusTransformOptions {
+  minScale?: number;
+  maxScale?: number;
+  preferredScale?: number;
+  padding?: number;
 }
 
 interface Point {
@@ -780,8 +788,59 @@ function routeEdges(
   return { routed, extraPoints };
 }
 
+function placeCollapsedBars(
+  plane: PlaneId,
+  collapsed: CompactedGroup[],
+  startY: number,
+  minSpanWidth: number,
+  groupsOut: PositionedGroup[],
+): void {
+  if (collapsed.length === 0) return;
+
+  const barWidth = 304;
+  const barHeight = 44;
+  const barGapX = 16;
+  const barGapY = 12;
+  const barsPerRow = Math.min(3, Math.max(1, collapsed.length));
+  const barRows: CompactedGroup[][] = [];
+  for (let i = 0; i < collapsed.length; i += barsPerRow) {
+    barRows.push(collapsed.slice(i, i + barsPerRow));
+  }
+
+  let barY = startY;
+  const spanWidth = Math.max(
+    minSpanWidth,
+    barsPerRow * barWidth + Math.max(0, barsPerRow - 1) * barGapX,
+  );
+
+  for (const bRow of barRows) {
+    const bRowWidth = bRow.length * barWidth + Math.max(0, bRow.length - 1) * barGapX;
+    let barX = CANVAS_PAD_X + (spanWidth - bRowWidth) / 2;
+    for (const cg of bRow) {
+      groupsOut.push({
+        id: cg.id,
+        label: cg.label,
+        subtitle: cg.subtitle,
+        order: cg.order,
+        indexLabel: getGroupIndexLabel(plane, cg),
+        rect: { x: barX, y: barY, width: barWidth, height: barHeight },
+        visibleCount: 0,
+        totalCount: cg.totalInGroup,
+        collapsedCount: cg.collapsedCount,
+        isCollapsed: true,
+        isManuallyCollapsed: cg.isManuallyCollapsed,
+      });
+      barX += barWidth + barGapX;
+    }
+    barY += barHeight + barGapY;
+  }
+}
+
 export function layoutPlane(projection: PlaneProjection): PlaneLayout {
-  if (projection.isEmptyCompacted || projection.expandedGroups.length === 0) {
+  if (
+    projection.isEmptyCompacted ||
+    (projection.expandedGroups.length === 0 && projection.collapsedGroups.length === 0)
+  ) {
     return {
       width: 720,
       height: 420,
@@ -795,7 +854,9 @@ export function layoutPlane(projection: PlaneProjection): PlaneLayout {
   const groups: PositionedGroup[] = [];
   const nodes: PositionedNode[] = [];
 
-  if (projection.mode === 'compacted') {
+  if (projection.expandedGroups.length === 0) {
+    placeCollapsedBars(projection.plane, projection.collapsedGroups, CANVAS_PAD_Y, 0, groups);
+  } else if (projection.mode === 'compacted') {
     const expanded = projection.expandedGroups;
     const rows: CompactedGroup[][] = [];
     for (let i = 0; i < expanded.length; i += COMPACT_MAX_PER_ROW) {
@@ -858,46 +919,13 @@ export function layoutPlane(projection: PlaneProjection): PlaneLayout {
       cursorY += rowHeight + COMPACT_GROUP_GAP_Y;
     });
 
-    // Place slim collapsed group bars cleanly in centered rows below active groups
-    const collapsed = projection.collapsedGroups;
-    if (collapsed.length > 0) {
-      const barWidth = 248;
-      const barHeight = 40;
-      const barGapX = 16;
-      const barGapY = 12;
-      const barsPerRow = Math.min(3, Math.max(1, collapsed.length));
-      const barRows: CompactedGroup[][] = [];
-      for (let i = 0; i < collapsed.length; i += barsPerRow) {
-        barRows.push(collapsed.slice(i, i + barsPerRow));
-      }
-
-      let barY = cursorY - COMPACT_GROUP_GAP_Y + 24;
-      const spanWidth = Math.max(
-        maxRowWidth,
-        barsPerRow * barWidth + Math.max(0, barsPerRow - 1) * barGapX,
-      );
-
-      for (const bRow of barRows) {
-        const bRowWidth = bRow.length * barWidth + Math.max(0, bRow.length - 1) * barGapX;
-        let barX = CANVAS_PAD_X + (spanWidth - bRowWidth) / 2;
-        for (const cg of bRow) {
-          groups.push({
-            id: cg.id,
-            label: cg.label,
-            subtitle: cg.subtitle,
-            order: cg.order,
-            indexLabel: getGroupIndexLabel(projection.plane, cg),
-            rect: { x: barX, y: barY, width: barWidth, height: barHeight },
-            visibleCount: 0,
-            totalCount: cg.totalInGroup,
-            collapsedCount: cg.collapsedCount,
-            isCollapsed: true,
-          });
-          barX += barWidth + barGapX;
-        }
-        barY += barHeight + barGapY;
-      }
-    }
+    placeCollapsedBars(
+      projection.plane,
+      projection.collapsedGroups,
+      cursorY - COMPACT_GROUP_GAP_Y + 24,
+      maxRowWidth,
+      groups,
+    );
   } else if (projection.plane === 'foundations') {
     const columns = projection.expandedGroups;
     const measured = columns.map((g) =>
@@ -934,6 +962,15 @@ export function layoutPlane(projection: PlaneProjection): PlaneLayout {
       );
       cursorX += m.width + FOUNDATIONS_COL_GUTTER;
     });
+
+    const expandedSpanWidth = Math.max(0, cursorX - FOUNDATIONS_COL_GUTTER - CANVAS_PAD_X);
+    placeCollapsedBars(
+      projection.plane,
+      projection.collapsedGroups,
+      CANVAS_PAD_Y + unifiedHeight + 24,
+      expandedSpanWidth,
+      groups,
+    );
   } else {
     // 2x2 spatial quadrant grid for Problems & Ecosystem
     const quadrants = projection.expandedGroups;
@@ -960,6 +997,7 @@ export function layoutPlane(projection: PlaneProjection): PlaneLayout {
     }
 
     let cursorY = CANVAS_PAD_Y;
+    let maxRowWidth = 0;
     for (const row of rows) {
       const rowHeight = Math.max(...row.map((g) => measured.get(g.id)!.naturalHeight));
       let cursorX = CANVAS_PAD_X;
@@ -984,8 +1022,17 @@ export function layoutPlane(projection: PlaneProjection): PlaneLayout {
         );
         cursorX += m.width + QUADRANT_GUTTER_X;
       }
+      maxRowWidth = Math.max(maxRowWidth, cursorX - QUADRANT_GUTTER_X - CANVAS_PAD_X);
       cursorY += rowHeight + QUADRANT_GUTTER_Y;
     }
+
+    placeCollapsedBars(
+      projection.plane,
+      projection.collapsedGroups,
+      cursorY - QUADRANT_GUTTER_Y + 24,
+      maxRowWidth,
+      groups,
+    );
   }
 
   const { routed, extraPoints } = routeEdges(projection.edges, nodes, groups);
@@ -1033,6 +1080,8 @@ export function computeFitTransform(
   viewportWidth: number,
   viewportHeight: number,
   insets: ViewportInsets = {},
+  minScale = 0.25,
+  maxScale = 1.15,
 ): ViewportTransform {
   const top = insets.top ?? 24;
   const right = insets.right ?? 24;
@@ -1045,8 +1094,11 @@ export function computeFitTransform(
   const safeW = Math.max(1, contentBounds.width);
   const safeH = Math.max(1, contentBounds.height);
 
+  const safeMinScale = Math.max(0.05, minScale);
+  const safeMaxScale = Math.max(safeMinScale, maxScale);
+
   const rawScale = Math.min(availWidth / safeW, availHeight / safeH);
-  const scale = Math.min(1.15, Math.max(0.25, rawScale));
+  const scale = Math.min(safeMaxScale, Math.max(safeMinScale, rawScale));
 
   const scaledW = safeW * scale;
   const scaledH = safeH * scale;
@@ -1055,4 +1107,62 @@ export function computeFitTransform(
   const y = top + (availHeight - scaledH) / 2 - contentBounds.y * scale;
 
   return { x, y, scale };
+}
+
+export function computeFocusTransform(
+  layout: PlaneLayout,
+  targetNodeIds: readonly string[],
+  viewportWidth: number,
+  viewportHeight: number,
+  insets: ViewportInsets = {},
+  options?: FocusTransformOptions,
+): ViewportTransform {
+  const targetSet = new Set(targetNodeIds);
+  const targets = layout.nodes.filter((item) => targetSet.has(item.node.id));
+
+  if (targets.length === 0) {
+    return computeFitTransform(
+      layout.contentBounds,
+      viewportWidth,
+      viewportHeight,
+      insets,
+      options?.minScale,
+      options?.maxScale,
+    );
+  }
+
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+
+  for (const item of targets) {
+    minX = Math.min(minX, item.rect.x);
+    minY = Math.min(minY, item.rect.y);
+    maxX = Math.max(maxX, item.rect.x + item.rect.width);
+    maxY = Math.max(maxY, item.rect.y + item.rect.height);
+  }
+
+  const padding = options?.padding ?? 56;
+  const focusBounds: Rect = {
+    x: minX - padding,
+    y: minY - padding,
+    width: Math.max(1, maxX - minX + padding * 2),
+    height: Math.max(1, maxY - minY + padding * 2),
+  };
+
+  const minScale = options?.minScale ?? 0.25;
+  const upperScale = Math.max(
+    minScale,
+    Math.min(options?.maxScale ?? 1.8, options?.preferredScale ?? 1.0),
+  );
+
+  return computeFitTransform(
+    focusBounds,
+    viewportWidth,
+    viewportHeight,
+    insets,
+    minScale,
+    upperScale,
+  );
 }
