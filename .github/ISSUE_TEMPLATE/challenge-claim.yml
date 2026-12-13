@@ -1,0 +1,26 @@
+name: Challenge a Claim / Update Freshness
+description: Flag an outdated status, inaccurate market reality, missing failure mode, or stale lastReviewed date.
+title: "[Review]: "
+labels: ["editorial", "freshness"]
+body:
+  - type: input
+    id: node_id
+    attributes:
+      label: Node ID or Title
+      placeholder: e.g., cognition-devin or Trusting "Done"
+    validations:
+      required: true
+  - type: textarea
+    id: current_claim
+    attributes:
+      label: What looks outdated or inaccurate?
+      description: Quote the current summary, status, edge, or tradeoff.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_change
+    attributes:
+      label: Proposed Update & Evidence
+      description: Concrete correction with primary sources or real-world failure modes.
+    validations:
+      required: true

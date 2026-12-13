@@ -57,7 +57,10 @@ export function App() {
       inspectedId,
       domain,
       beyondVibeOnly,
+      whitespaceOnly: false,
       compactSamePlane,
+      tourId: null,
+      tourStep: 0,
     });
     const nextUrl = `${window.location.pathname}${qs}`;
     const currentUrl = `${window.location.pathname}${window.location.search}`;

@@ -1,8 +1,10 @@
-import { ALL_NODES, ALL_EDGES } from '../src/data/index.ts';
+import { ALL_NODES, ALL_EDGES, ALL_TOURS } from '../src/data/index.ts';
 import {
   DOMAINS,
   ECOSYSTEM_GROUPS,
   EDGE_META,
+  NODE_KIND_TO_PLANE,
+  PLANES,
   PROBLEM_GROUPS,
   STRATA,
 } from '../src/graph/schema.ts';
@@ -12,12 +14,14 @@ const errors: string[] = [];
 const warnings: string[] = [];
 
 const nodeIds = new Map<string, GraphNode>();
+const validPlanes = new Set(PLANES.map((p) => p.id));
 const validStrata = new Set(STRATA.map((s) => s.id));
 const validProblemGroups = new Set(PROBLEM_GROUPS.map((g) => g.id));
 const validEcosystemGroups = new Set(ECOSYSTEM_GROUPS.map((g) => g.id));
 const validDomains = new Set(DOMAINS.map((d) => d.id));
 const validEdgeKinds = new Set(Object.keys(EDGE_META) as EdgeKind[]);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const KEBAB_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 for (const node of ALL_NODES) {
   if (nodeIds.has(node.id)) {
@@ -119,8 +123,82 @@ for (const node of ALL_NODES) {
   }
 }
 
+// Validate guided tours
+const tourIds = new Set<string>();
+let totalTourSteps = 0;
+
+for (const tour of ALL_TOURS) {
+  if (!KEBAB_ID.test(tour.id)) {
+    errors.push(`Tour "${tour.id}" must use a lowercase kebab-case ID`);
+  }
+  if (tourIds.has(tour.id)) {
+    errors.push(`Duplicate tour ID: "${tour.id}"`);
+  }
+  tourIds.add(tour.id);
+
+  if (!tour.title.trim()) {
+    errors.push(`Tour "${tour.id}" must have a non-empty title`);
+  }
+  if (!tour.subtitle.trim()) {
+    errors.push(`Tour "${tour.id}" must have a non-empty subtitle`);
+  }
+  if (!Number.isFinite(tour.estimatedMinutes) || tour.estimatedMinutes <= 0) {
+    errors.push(`Tour "${tour.id}" must have a positive estimatedMinutes value`);
+  }
+  if (tour.steps.length === 0) {
+    errors.push(`Tour "${tour.id}" must have at least one step`);
+    continue;
+  }
+
+  const stepIds = new Set<string>();
+  for (const step of tour.steps) {
+    totalTourSteps++;
+    if (!KEBAB_ID.test(step.id)) {
+      errors.push(`Tour "${tour.id}" step "${step.id}" must use a lowercase kebab-case ID`);
+    }
+    if (stepIds.has(step.id)) {
+      errors.push(`Tour "${tour.id}" has duplicate step ID "${step.id}"`);
+    }
+    stepIds.add(step.id);
+
+    if (!validPlanes.has(step.plane)) {
+      errors.push(`Tour "${tour.id}" step "${step.id}" references invalid plane "${String(step.plane)}"`);
+    }
+    if (step.domain && step.domain !== 'all' && !validDomains.has(step.domain)) {
+      errors.push(`Tour "${tour.id}" step "${step.id}" references invalid domain "${String(step.domain)}"`);
+    }
+    if (step.anchorId && !nodeIds.has(step.anchorId)) {
+      errors.push(`Tour "${tour.id}" step "${step.id}" references missing anchorId "${step.anchorId}"`);
+    }
+    if (step.inspectedId && !nodeIds.has(step.inspectedId)) {
+      errors.push(`Tour "${tour.id}" step "${step.id}" references missing inspectedId "${step.inspectedId}"`);
+    }
+    if (step.showInspector && !step.inspectedId && !step.anchorId) {
+      errors.push(`Tour "${tour.id}" step "${step.id}" sets showInspector without inspectedId or anchorId`);
+    }
+    if (step.highlightIds) {
+      for (const hid of step.highlightIds) {
+        const target = nodeIds.get(hid);
+        if (!target) {
+          errors.push(`Tour "${tour.id}" step "${step.id}" references missing highlightId "${hid}"`);
+        } else if (NODE_KIND_TO_PLANE[target.kind] !== step.plane) {
+          errors.push(
+            `Tour "${tour.id}" step "${step.id}" highlights "${hid}" (${NODE_KIND_TO_PLANE[target.kind]}), which is not on step plane "${step.plane}"`,
+          );
+        }
+      }
+    }
+    if (!step.headline.trim()) {
+      errors.push(`Tour "${tour.id}" step "${step.id}" must have a non-empty headline`);
+    }
+    if (!step.narration.trim()) {
+      errors.push(`Tour "${tour.id}" step "${step.id}" must have a non-empty narration`);
+    }
+  }
+}
+
 console.log(
-  `Graph check: ${ALL_NODES.length} nodes (${ALL_NODES.filter((n) => n.kind === 'concept').length} concepts, ${ALL_NODES.filter((n) => n.kind === 'problem').length} problems, ${ALL_NODES.filter((n) => n.kind === 'entity').length} entities), ${ALL_EDGES.length} edges.`,
+  `Graph check: ${ALL_NODES.length} nodes (${ALL_NODES.filter((n) => n.kind === 'concept').length} concepts, ${ALL_NODES.filter((n) => n.kind === 'problem').length} problems, ${ALL_NODES.filter((n) => n.kind === 'entity').length} entities), ${ALL_EDGES.length} edges, ${ALL_TOURS.length} tours (${totalTourSteps} steps).`,
 );
 
 for (const w of warnings) {

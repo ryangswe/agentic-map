@@ -24,7 +24,10 @@ describe('urlState.ts — URL parsing, serialization & legacy migration', () => 
         inspectedId: 'trusting-done',
         domain: 'swe',
         beyondVibeOnly: true,
+        whitespaceOnly: false,
         compactSamePlane: false,
+        tourId: null,
+        tourStep: 0,
       },
       {
         plane: 'ecosystem',
@@ -32,7 +35,10 @@ describe('urlState.ts — URL parsing, serialization & legacy migration', () => 
         inspectedId: null,
         domain: 'enterprise',
         beyondVibeOnly: false,
+        whitespaceOnly: false,
         compactSamePlane: true,
+        tourId: null,
+        tourStep: 0,
       },
       {
         plane: 'foundations',
@@ -40,7 +46,10 @@ describe('urlState.ts — URL parsing, serialization & legacy migration', () => 
         inspectedId: 'behavioral-verification',
         domain: 'universal',
         beyondVibeOnly: true,
+        whitespaceOnly: true,
         compactSamePlane: true,
+        tourId: null,
+        tourStep: 0,
       },
     ];
 
@@ -53,19 +62,15 @@ describe('urlState.ts — URL parsing, serialization & legacy migration', () => 
 
   it('omits defaults from serialized query strings', () => {
     const qs = serializeAtlasUrl({
-      plane: 'foundations',
+      ...DEFAULT_ATLAS_URL_STATE,
       anchorId: 'mcp',
-      inspectedId: null,
-      domain: 'all',
-      beyondVibeOnly: false,
-      compactSamePlane: false,
     });
     assert.equal(qs, '?anchor=mcp');
   });
 
   it('safely degrades invalid node IDs, planes, and domains', () => {
     const parsed = parseAtlasUrl(
-      '?plane=nonexistent&anchor=bad-node&inspect=missing-id&domain=gaming&lens=other&compact=1',
+      '?plane=nonexistent&anchor=bad-node&inspect=missing-id&domain=gaming&lens=other&compact=1&tour=missing&step=99',
     );
     assert.deepEqual(parsed, DEFAULT_ATLAS_URL_STATE);
     assert.equal(parseAtlasUrl('?compact=1').compactSamePlane, false);
@@ -81,12 +86,10 @@ describe('urlState.ts — URL parsing, serialization & legacy migration', () => 
     assert.equal(parseAtlasUrl('?view=ecosystem').plane, 'ecosystem');
 
     assert.deepEqual(parseAtlasUrl('?view=neighborhood&node=trusting-done'), {
+      ...DEFAULT_ATLAS_URL_STATE,
       plane: 'problems',
       anchorId: 'trusting-done',
       inspectedId: 'trusting-done',
-      domain: 'all',
-      beyondVibeOnly: false,
-      compactSamePlane: false,
     });
 
     assert.deepEqual(parseAtlasUrl('?view=neighborhood&node=does-not-exist'), DEFAULT_ATLAS_URL_STATE);

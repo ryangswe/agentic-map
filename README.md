@@ -60,8 +60,13 @@ npm run check              # Full checkpoint (all of the above)
 
 ## Contributing
 
-Pull requests proposing new nodes, sharper failure modes, updated market status, or missing edges are welcome. Before opening a PR:
+Pull requests proposing new nodes, sharper failure modes, updated market status, guided tours, or missing edges are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the editorial rubric and schema guide. Before opening a PR:
 
 1. Keep the voice concrete and zero-hype (prefer failure modes and SWE analogs over marketing copy).
 2. Update `lastReviewed` (`YYYY-MM-DD`) only for nodes you actually re-verified.
 3. Run `npm run check` and confirm all checks pass.
+
+## License
+
+- **Code** (`src/` outside `src/data/`, `scripts/`, `tests/`, config): [MIT License](LICENSE).
+- **Editorial content** (`src/data/` graph prose, taxonomy, guided tours, and `docs/`): [Creative Commons Attribution 4.0 International (CC-BY-4.0)](CONTENT-LICENSE). When quoting or remixing the map's taxonomy or writeups, please credit [agenticmap.dev](https://agenticmap.dev).

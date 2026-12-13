@@ -1,0 +1,48 @@
+name: Propose a Node
+description: Suggest a new Concept, Problem, or Entity (tool/protocol/company) for the map.
+title: "[Node]: "
+labels: ["editorial", "proposal"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Node Kind
+      options:
+        - Concept (01 · Foundations)
+        - Problem (02 · Problems)
+        - Entity (03 · Ecosystem)
+    validations:
+      required: true
+  - type: input
+    id: title
+    attributes:
+      label: Proposed Title
+      placeholder: e.g., Deterministic Workflows vs. Open-Ended Agents
+    validations:
+      required: true
+  - type: checkboxes
+    id: domains
+    attributes:
+      label: Domains
+      options:
+        - label: universal
+        - label: swe
+        - label: personal
+        - label: enterprise
+  - type: textarea
+    id: summary
+    attributes:
+      label: Zero-Hype Summary & Why It Belongs
+      description: Concrete framing — what breaks, what SWE analog applies, or what real market position it occupies. Avoid vendor slogans.
+    validations:
+      required: true
+  - type: textarea
+    id: edges
+    attributes:
+      label: Non-Obvious Connections (Optional)
+      description: Only list edges that teach a reader something non-obvious (e.g., targets X while exposing Y).
+  - type: textarea
+    id: references
+    attributes:
+      label: Evidence / Primary Links
+      placeholder: Docs, architecture posts, benchmarks, or GitHub repos.
