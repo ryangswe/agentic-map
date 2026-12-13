@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { ALL_NODES } from '../src/data/index.ts';
 import { PLANES } from '../src/graph/schema.ts';
 import { projectPlane } from '../src/graph/compaction.ts';
+import type { PlaneGroupId } from '../src/graph/compaction.ts';
 import {
   computeFitTransform,
+  computeFocusTransform,
   layoutPlane,
   rectsOverlap,
 } from '../src/graph/layout.ts';
@@ -232,6 +234,177 @@ describe('layout.ts — deterministic spatial geometry & corridor routing', () =
             `${vp.name}: vertical bounds [${fitTop.toFixed(1)}, ${fitBottom.toFixed(1)}] within [${vp.insets.top}, ${vp.h - vp.insets.bottom}]`,
           );
         }
+      }
+    }
+  });
+
+  it('lays out 1 manually collapsed group and all-collapsed groups across all 3 planes without overlaps', () => {
+    for (const p of PLANES) {
+      const fullProj = projectPlane(p.id, null);
+      assert.ok(fullProj.groups.length >= 2);
+      const firstGroupId = fullProj.groups[0].id;
+
+      // Single manually collapsed group
+      const oneCollapsedProj = projectPlane(
+        p.id,
+        null,
+        false,
+        new Set<PlaneGroupId>([firstGroupId]),
+      );
+      const oneLayout = layoutPlane(oneCollapsedProj);
+      assertLayoutInvariants(oneLayout, `manual-one:${p.id}`);
+      assert.equal(oneLayout.groups.length, fullProj.groups.length);
+      const positionedCollapsed = oneLayout.groups.filter((g) => g.isCollapsed);
+      assert.equal(positionedCollapsed.length, 1);
+      assert.equal(positionedCollapsed[0].id, firstGroupId);
+      assert.equal(positionedCollapsed[0].isManuallyCollapsed, true);
+      assert.equal(positionedCollapsed[0].visibleCount, 0);
+      assert.ok(positionedCollapsed[0].rect.width > 0 && positionedCollapsed[0].rect.height > 0);
+
+      // All groups manually collapsed
+      const allGroupIds = new Set<PlaneGroupId>(fullProj.groups.map((g) => g.id));
+      const allCollapsedProj = projectPlane(p.id, null, false, allGroupIds);
+      assert.equal(allCollapsedProj.isEmptyCompacted, false);
+      const allLayout = layoutPlane(allCollapsedProj);
+      assertLayoutInvariants(allLayout, `manual-all:${p.id}`);
+      assert.equal(allLayout.nodes.length, 0);
+      assert.equal(allLayout.edges.length, 0);
+      assert.equal(allLayout.groups.length, fullProj.groups.length);
+      for (const g of allLayout.groups) {
+        assert.equal(g.isCollapsed, true);
+        assert.equal(g.isManuallyCollapsed, true);
+        assert.ok(g.rect.width > 0 && g.rect.height > 0);
+      }
+    }
+
+    // Compacted plane where all expanded groups are also manually collapsed
+    const compactedBase = projectPlane('problems', 'cognition-devin');
+    const compactedAllCollapsedProj = projectPlane(
+      'problems',
+      'cognition-devin',
+      false,
+      new Set<PlaneGroupId>(compactedBase.expandedGroups.map((g) => g.id)),
+    );
+    const compactedAllLayout = layoutPlane(compactedAllCollapsedProj);
+    assertLayoutInvariants(compactedAllLayout, 'manual-all-compacted:problems');
+    assert.equal(compactedAllLayout.groups.length, compactedBase.groups.length);
+    assert.equal(compactedAllLayout.nodes.length, 0);
+  });
+
+  it('computes centered, clamped Focus transforms across desktop, inspector laptop, and mobile viewports', () => {
+    const viewports = [
+      { name: 'desktop-1440', w: 1440, h: 900, insets: { top: 72, right: 24, bottom: 72, left: 24 } },
+      {
+        name: 'laptop-drawer-1280',
+        w: 1280,
+        h: 800,
+        insets: { top: 72, right: 416, bottom: 72, left: 24 },
+      },
+      { name: 'mobile-390', w: 390, h: 844, insets: { top: 64, right: 16, bottom: 96, left: 16 } },
+    ];
+
+    for (const p of PLANES) {
+      const layout = layoutPlane(projectPlane(p.id, null));
+      assert.ok(layout.nodes.length >= 2);
+      const singleTarget = layout.nodes[0];
+      const clusterTargets = [layout.nodes[0], layout.nodes[layout.nodes.length - 1]];
+
+      for (const vp of viewports) {
+        const availW = Math.max(120, vp.w - vp.insets.left - vp.insets.right);
+        const availH = Math.max(120, vp.h - vp.insets.top - vp.insets.bottom);
+        const safeCenterX = vp.insets.left + availW / 2;
+        const safeCenterY = vp.insets.top + availH / 2;
+
+        // 1. Single node framing respects preferredScale=1.0 and centers inside safe insets
+        const singleTf = computeFocusTransform(
+          layout,
+          [singleTarget.node.id],
+          vp.w,
+          vp.h,
+          vp.insets,
+        );
+        assert.ok(
+          Number.isFinite(singleTf.x) &&
+            Number.isFinite(singleTf.y) &&
+            Number.isFinite(singleTf.scale),
+          `${p.id}/${vp.name}: finite single-node focus transform`,
+        );
+        assert.equal(singleTf.scale, 1.0, `${p.id}/${vp.name}: respects preferredScale 1.0`);
+
+        const screenCenterX =
+          singleTf.x + (singleTarget.rect.x + singleTarget.rect.width / 2) * singleTf.scale;
+        const screenCenterY =
+          singleTf.y + (singleTarget.rect.y + singleTarget.rect.height / 2) * singleTf.scale;
+        assert.ok(
+          Math.abs(screenCenterX - safeCenterX) < 0.5 &&
+            Math.abs(screenCenterY - safeCenterY) < 0.5,
+          `${p.id}/${vp.name}: single node centered within safe insets`,
+        );
+
+        // Custom preferredScale option
+        const zoomedTf = computeFocusTransform(
+          layout,
+          [singleTarget.node.id],
+          vp.w,
+          vp.h,
+          vp.insets,
+          { preferredScale: 1.25, maxScale: 1.8 },
+        );
+        assert.ok(
+          Number.isFinite(zoomedTf.x) &&
+            Number.isFinite(zoomedTf.y) &&
+            zoomedTf.scale >= 0.25 &&
+            zoomedTf.scale <= 1.25,
+        );
+
+        // 2. Multi-node cluster framing fits padded bounding box cleanly
+        const clusterTf = computeFocusTransform(
+          layout,
+          clusterTargets.map((n) => n.node.id),
+          vp.w,
+          vp.h,
+          vp.insets,
+        );
+        assert.ok(
+          Number.isFinite(clusterTf.x) &&
+            Number.isFinite(clusterTf.y) &&
+            Number.isFinite(clusterTf.scale),
+          `${p.id}/${vp.name}: finite cluster focus transform`,
+        );
+        assert.ok(clusterTf.scale >= 0.25 && clusterTf.scale <= 1.0);
+
+        const minX = Math.min(...clusterTargets.map((n) => n.rect.x)) - 56;
+        const minY = Math.min(...clusterTargets.map((n) => n.rect.y)) - 56;
+        const maxX = Math.max(...clusterTargets.map((n) => n.rect.x + n.rect.width)) + 56;
+        const maxY = Math.max(...clusterTargets.map((n) => n.rect.y + n.rect.height)) + 56;
+        const rawScale = Math.min(availW / (maxX - minX), availH / (maxY - minY));
+        if (rawScale >= 0.25) {
+          const fitLeft = clusterTf.x + minX * clusterTf.scale;
+          const fitRight = clusterTf.x + maxX * clusterTf.scale;
+          const fitTop = clusterTf.y + minY * clusterTf.scale;
+          const fitBottom = clusterTf.y + maxY * clusterTf.scale;
+          assert.ok(
+            fitLeft >= vp.insets.left - 0.5 && fitRight <= vp.w - vp.insets.right + 0.5,
+            `${p.id}/${vp.name}: cluster horizontal bounds inside safe insets`,
+          );
+          assert.ok(
+            fitTop >= vp.insets.top - 0.5 && fitBottom <= vp.h - vp.insets.bottom + 0.5,
+            `${p.id}/${vp.name}: cluster vertical bounds inside safe insets`,
+          );
+        }
+
+        // 3. Missing-target fallback matches computeFitTransform
+        const fallbackMissing = computeFocusTransform(
+          layout,
+          ['nonexistent-node-id'],
+          vp.w,
+          vp.h,
+          vp.insets,
+        );
+        const fallbackEmpty = computeFocusTransform(layout, [], vp.w, vp.h, vp.insets);
+        const expectedFit = computeFitTransform(layout.contentBounds, vp.w, vp.h, vp.insets);
+        assert.deepEqual(fallbackMissing, expectedFit);
+        assert.deepEqual(fallbackEmpty, expectedFit);
       }
     }
   });

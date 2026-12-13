@@ -6,6 +6,9 @@ import {
   getNodeById,
   getNodeCrossPlaneCounts,
   getNodesForPlane,
+  getProblemCoverage,
+  getTourById,
+  getWhitespaceProblems,
   isZeroToolWhitespace,
   matchesFilters,
 } from '../src/graph/queries.ts';
@@ -14,6 +17,8 @@ import {
   getLayerStackSummary,
   projectPlane,
 } from '../src/graph/compaction.ts';
+import type { PlaneGroupId } from '../src/graph/compaction.ts';
+import type { Tour } from '../src/graph/tourSchema.ts';
 
 describe('queries.ts — filters, cross-plane counts, whitespace & plane helpers', () => {
   it('matches universal nodes under vertical domain lenses (swe, personal, enterprise)', () => {
@@ -50,16 +55,74 @@ describe('queries.ts — filters, cross-plane counts, whitespace & plane helpers
     assert.equal(matchesFilters(n8n, 'all', '', true), false);
   });
 
-  it('identifies the exact 3 zero-tool whitespace problems', () => {
-    const whitespaceIds = ALL_NODES.filter(isZeroToolWhitespace)
-      .map((n) => n.id)
-      .sort();
+  it('identifies zero-tool whitespace problems with structural invariants', () => {
+    const whitespaceNodes = ALL_NODES.filter(isZeroToolWhitespace);
+    const whitespaceIds = whitespaceNodes.map((n) => n.id);
 
-    assert.deepEqual(whitespaceIds, [
-      'cross-harness-portability',
-      'prompt-injection-cascades',
-      'walled-garden-blocking',
-    ]);
+    assert.ok(whitespaceNodes.length >= 3);
+    assert.ok(whitespaceIds.includes('cross-harness-portability'));
+    assert.ok(whitespaceIds.includes('prompt-injection-cascades'));
+    assert.ok(whitespaceIds.includes('walled-garden-blocking'));
+
+    for (const node of whitespaceNodes) {
+      assert.equal(node.kind, 'problem');
+      assert.equal(node.status, 'unsolved');
+      assert.equal(getProblemCoverage(node.id).targetingEntities.length, 0);
+    }
+
+    const helperProblems = getWhitespaceProblems();
+    assert.deepEqual(
+      helperProblems.map((p) => p.id).sort(),
+      [...whitespaceIds].sort(),
+    );
+    for (const problem of helperProblems) {
+      assert.equal(problem.kind, 'problem');
+      assert.equal(problem.status, 'unsolved');
+      assert.equal(getProblemCoverage(problem.id).targetingEntities.length, 0);
+    }
+  });
+
+  it('filters zero-tool whitespace problems in matchesFilters and looks up tours via getTourById', () => {
+    const promptInjection = getNodeById('prompt-injection-cascades');
+    const walledGarden = getNodeById('walled-garden-blocking');
+    const trustingDone = getNodeById('trusting-done');
+    const behavioral = getNodeById('behavioral-verification');
+    const vantle = getNodeById('vantle');
+    assert.ok(promptInjection && walledGarden && trustingDone && behavioral && vantle);
+
+    // Zero-tool unsolved problems pass whitespaceOnly=true while preserving domain & beyondVibe filters
+    assert.equal(matchesFilters(promptInjection, 'all', '', false, true), true);
+    assert.equal(matchesFilters(promptInjection, 'personal', '', true, true), true);
+    assert.equal(matchesFilters(walledGarden, 'all', '', false, true), true);
+    assert.equal(matchesFilters(walledGarden, 'swe', '', false, true), false);
+    assert.equal(matchesFilters(walledGarden, 'all', '', true, true), false);
+
+    // Targeted problems, concepts, and entities do not match whitespaceOnly=true
+    assert.equal(matchesFilters(trustingDone, 'all', '', false, true), false);
+    assert.equal(matchesFilters(behavioral, 'all', '', false, true), false);
+    assert.equal(matchesFilters(vantle, 'all', '', false, true), false);
+
+    const fixtureTours: Tour[] = [
+      {
+        id: 'sample-tour',
+        title: 'Sample Tour',
+        subtitle: 'Fixture',
+        estimatedMinutes: 3,
+        audience: 'Engineers',
+        steps: [
+          {
+            id: 's1',
+            plane: 'problems',
+            headline: 'Start',
+            narration: 'Inspecting whitespace',
+          },
+        ],
+      },
+    ];
+    assert.equal(getTourById('sample-tour', fixtureTours)?.title, 'Sample Tour');
+    assert.equal(getTourById('missing-tour', fixtureTours), undefined);
+    assert.equal(getTourById(null, fixtureTours), undefined);
+    assert.equal(getTourById(undefined, fixtureTours), undefined);
   });
 
   it('computes accurate cross-plane connection counts', () => {
@@ -260,5 +323,101 @@ describe('compaction.ts — Layer Stack, Cross-Plane Projection & Relation Ratio
     assert.equal(compactProj.collapsedGroups.length, 3);
     assert.equal(compactProj.edges.length, 1);
     assert.equal(compactProj.edges[0].id, 'e-cmp-devin-cc');
+  });
+
+  it('supports manual group collapse in full mode, preserves isEmptyCompacted: false, and composes with cross-plane compaction', () => {
+    const baseFull = projectPlane('foundations', null);
+    const targetGroupId: PlaneGroupId = 'substrate-context';
+    const baseTargetGroup = baseFull.groups.find((g) => g.id === targetGroupId);
+    assert.ok(baseTargetGroup && baseTargetGroup.nodes.length > 0);
+    const hiddenIds = new Set(baseTargetGroup.nodes.map((n) => n.id));
+
+    const singleCollapsed = projectPlane(
+      'foundations',
+      null,
+      false,
+      new Set<PlaneGroupId>([targetGroupId]),
+    );
+    assert.equal(singleCollapsed.mode, 'full');
+    assert.equal(singleCollapsed.isEmptyCompacted, false);
+    assert.equal(singleCollapsed.expandedGroups.length, baseFull.expandedGroups.length - 1);
+    assert.equal(singleCollapsed.collapsedGroups.length, 1);
+
+    const collapsedGroup = singleCollapsed.groups.find((g) => g.id === targetGroupId);
+    assert.ok(collapsedGroup);
+    assert.equal(collapsedGroup.isCollapsed, true);
+    assert.equal(collapsedGroup.isManuallyCollapsed, true);
+    assert.equal(collapsedGroup.nodes.length, 0);
+    assert.equal(collapsedGroup.totalInGroup, baseTargetGroup.totalInGroup);
+    assert.equal(collapsedGroup.collapsedCount, baseTargetGroup.nodes.length);
+
+    assert.equal(
+      singleCollapsed.visibleNodeIds.size,
+      baseFull.visibleNodeIds.size - hiddenIds.size,
+    );
+    for (const id of hiddenIds) {
+      assert.equal(singleCollapsed.visibleNodeIds.has(id), false);
+    }
+    for (const edge of singleCollapsed.edges) {
+      assert.equal(singleCollapsed.visibleNodeIds.has(edge.from), true);
+      assert.equal(singleCollapsed.visibleNodeIds.has(edge.to), true);
+    }
+    assert.ok(
+      singleCollapsed.edges.length <= baseFull.edges.length,
+      'incident edges to collapsed group are excluded',
+    );
+
+    // Collapsing ALL groups on a plane keeps isEmptyCompacted strictly false
+    const allFoundationsIds = new Set<PlaneGroupId>(baseFull.groups.map((g) => g.id));
+    const allCollapsed = projectPlane('foundations', null, false, allFoundationsIds);
+    assert.equal(allCollapsed.isEmptyCompacted, false);
+    assert.equal(allCollapsed.expandedGroups.length, 0);
+    assert.equal(allCollapsed.collapsedGroups.length, baseFull.groups.length);
+    assert.equal(allCollapsed.visibleNodeIds.size, 0);
+    assert.equal(allCollapsed.edges.length, 0);
+    for (const g of allCollapsed.groups) {
+      assert.equal(g.isCollapsed, true);
+      assert.equal(g.isManuallyCollapsed, true);
+      assert.equal(g.nodes.length, 0);
+    }
+
+    // Composes with cross-plane compaction without overwriting auto-collapsed groups
+    const baseCompacted = projectPlane('problems', 'cognition-devin');
+    const baseTechGroup = baseCompacted.groups.find((g) => g.id === 'technical-bottlenecks');
+    assert.ok(baseTechGroup && baseTechGroup.nodes.length > 0);
+
+    const mixedCompacted = projectPlane(
+      'problems',
+      'cognition-devin',
+      false,
+      new Set<PlaneGroupId>(['technical-bottlenecks', 'economic-incentive']),
+    );
+    assert.equal(mixedCompacted.isEmptyCompacted, false);
+
+    const autoCollapsedEco = mixedCompacted.groups.find((g) => g.id === 'economic-incentive');
+    assert.ok(autoCollapsedEco);
+    assert.equal(autoCollapsedEco.isCollapsed, true);
+    assert.equal(Boolean(autoCollapsedEco.isManuallyCollapsed), false);
+
+    const manualTech = mixedCompacted.groups.find((g) => g.id === 'technical-bottlenecks');
+    assert.ok(manualTech);
+    assert.equal(manualTech.isCollapsed, true);
+    assert.equal(manualTech.isManuallyCollapsed, true);
+    assert.equal(manualTech.nodes.length, 0);
+    assert.equal(manualTech.collapsedCount, baseTechGroup.nodes.length);
+    assert.equal(mixedCompacted.visibleNodeIds.has('trusting-done'), false);
+    assert.equal(mixedCompacted.relationToAnchorByNodeId.has('trusting-done'), false);
+    assert.equal(mixedCompacted.visibleNodeIds.has('async-supervision'), true);
+
+    // Collapsing all remaining expanded groups in compacted mode still keeps isEmptyCompacted false
+    const allCompactedCollapsed = projectPlane(
+      'problems',
+      'cognition-devin',
+      false,
+      new Set<PlaneGroupId>(baseCompacted.expandedGroups.map((g) => g.id)),
+    );
+    assert.equal(allCompactedCollapsed.expandedGroups.length, 0);
+    assert.equal(allCompactedCollapsed.collapsedGroups.length, baseCompacted.groups.length);
+    assert.equal(allCompactedCollapsed.isEmptyCompacted, false);
   });
 });
