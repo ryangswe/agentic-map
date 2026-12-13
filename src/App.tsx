@@ -249,7 +249,7 @@ export function App() {
     [plane],
   );
 
-  // Global keyboard shortcuts: ⌘K / Ctrl+K, /, Esc, ← / → (tour), P (presenter mode)
+  // Global keyboard shortcuts: ⌘K / Ctrl+K, /, Esc, ← / → (tour), P (presenter mode), F/+/-/0 (camera), 1/2/3 (planes)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -276,25 +276,78 @@ export function App() {
         return;
       }
 
-      if (tourActive && !inInput && !anyDialogOpen && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          if (tourStep < activeTour.steps.length - 1) {
-            applyTourStep(activeTour.id, tourStep + 1);
-          }
-          return;
-        }
-        if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          if (tourStep > 0) {
-            applyTourStep(activeTour.id, tourStep - 1);
-          }
-          return;
-        }
-        if (e.key.toLowerCase() === 'p') {
+      if (!inInput && !anyDialogOpen && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const lowerKey = e.key.toLowerCase();
+
+        if (lowerKey === 'p') {
+          if (e.repeat) return;
           e.preventDefault();
           setPresenterMode((prev) => !prev);
           return;
+        }
+
+        if (lowerKey === 'f') {
+          if (e.repeat) return;
+          e.preventDefault();
+          canvasRef.current?.fitToScreen({ animate: true });
+          return;
+        }
+
+        if (e.key === '+' || e.key === '=') {
+          e.preventDefault();
+          canvasRef.current?.zoomIn();
+          return;
+        }
+
+        if (e.key === '-' || e.key === '_') {
+          e.preventDefault();
+          canvasRef.current?.zoomOut();
+          return;
+        }
+
+        if (e.key === '0') {
+          if (e.repeat) return;
+          e.preventDefault();
+          canvasRef.current?.resetZoom();
+          return;
+        }
+
+        if (!tourActive) {
+          if (e.key === '1') {
+            if (e.repeat) return;
+            e.preventDefault();
+            setPlane('foundations');
+            return;
+          }
+          if (e.key === '2') {
+            if (e.repeat) return;
+            e.preventDefault();
+            setPlane('problems');
+            return;
+          }
+          if (e.key === '3') {
+            if (e.repeat) return;
+            e.preventDefault();
+            setPlane('ecosystem');
+            return;
+          }
+        }
+
+        if (tourActive) {
+          if (e.key === 'ArrowRight') {
+            e.preventDefault();
+            if (tourStep < activeTour.steps.length - 1) {
+              applyTourStep(activeTour.id, tourStep + 1);
+            }
+            return;
+          }
+          if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            if (tourStep > 0) {
+              applyTourStep(activeTour.id, tourStep - 1);
+            }
+            return;
+          }
         }
       }
 
@@ -474,7 +527,12 @@ export function App() {
         <button
           type="button"
           className="presenter-exit-pill"
-          onClick={() => setPresenterMode(false)}
+          onClick={() => {
+            setPresenterMode(false);
+            window.requestAnimationFrame(() => {
+              document.getElementById('main-content')?.focus();
+            });
+          }}
           title="Exit Presenter Mode (P or Esc)"
         >
           <Presentation size={13} aria-hidden="true" />
@@ -584,6 +642,7 @@ export function App() {
           canInspectStep={Boolean(stepInspectTargetId)}
           onPrev={() => applyTourStep(activeTour.id, tourStep - 1)}
           onNext={() => applyTourStep(activeTour.id, tourStep + 1)}
+          onJumpToStep={(index) => applyTourStep(activeTour.id, index)}
           onExit={handleExitTour}
           onOpenPicker={() => {
             setPaletteOpen(false);
