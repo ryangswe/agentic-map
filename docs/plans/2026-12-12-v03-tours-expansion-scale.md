@@ -48,7 +48,7 @@ Turn `agenticmap.dev` from a 35-node static reference map into a narrative-capab
 
 ### T2 — Editorial Expansion (+21 Nodes, ~45 Edges) & 4 Flagship Guided Tours
 
-- **Status:** Pending
+- **Status:** Complete
 - **Depends on:** T1
 - **Parallel with:** T3
 - **Objective:** Expand `src/data/concepts.ts` (+6 concepts), `src/data/problems.ts` (+7 problems), `src/data/entities.ts` (+8 entities), and `src/data/edges.ts` (+40–50 disciplined edges), keeping zero-hype editorial tone, concrete SWE analogs/failure modes, explicit `targets`/`exposes` pairs, `lastReviewed: '2026-12-12'`, and balanced `personal`/`verification-trust`/`substrate-context` coverage. Author 4 flagship 5–7 step guided tours in `src/data/tours.ts`:
@@ -66,7 +66,7 @@ Turn `agenticmap.dev` from a 35-node static reference map into a narrative-capab
 
 ### T3 — Scale UX Pure Engine (Manual Collapse, Focus Camera, Whitespace Lens & Tests)
 
-- **Status:** Pending
+- **Status:** Complete
 - **Depends on:** T1
 - **Parallel with:** T2
 - **Objective:** Extend the pure graph/geometry layer (`src/graph/queries.ts`, `src/graph/compaction.ts`, `src/graph/layout.ts`) and test suite (`tests/*.test.ts`) to support:
