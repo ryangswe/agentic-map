@@ -130,11 +130,20 @@ export function LegendDialog({ open, onClose }: LegendDialogProps) {
           <h2>Canvas &amp; keyboard shortcuts</h2>
           <ul className="manual-list">
             <li>
-              Press <kbd>⌘K</kbd> or <kbd>/</kbd> to open global search and jump directly to any
-              node across all three planes.
+              Press <kbd>⌘K</kbd> or <kbd>/</kbd> to search nodes, whitespace gaps, and guided
+              tours across all three planes.
             </li>
             <li>
-              Press <kbd>Esc</kbd> to clear an active anchor scope or close an open panel or dialog.
+              Launch a <strong>Guided Tour</strong> from the top bar, step with <kbd>←</kbd>{' '}
+              <kbd>→</kbd>, and press <kbd>P</kbd> for clean 16:9 Presenter Mode.
+            </li>
+            <li>
+              Click any group header on the canvas to collapse or expand it; zoom below{' '}
+              <kbd>55%</kbd> for high-legibility Overview mode.
+            </li>
+            <li>
+              Press <kbd>Esc</kbd> to exit Presenter Mode, close a tour or inspector, or clear an
+              active anchor scope.
             </li>
             <li>
               Drag to pan, scroll or pinch to zoom around the cursor, and click{' '}

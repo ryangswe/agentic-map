@@ -6,6 +6,7 @@ interface ZoomLegendBarProps {
   scale: number;
   minScale: number;
   maxScale: number;
+  compact?: boolean;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onResetZoom: () => void;
@@ -17,6 +18,7 @@ export function ZoomLegendBar({
   scale,
   minScale,
   maxScale,
+  compact = false,
   onZoomIn,
   onZoomOut,
   onResetZoom,
@@ -27,67 +29,69 @@ export function ZoomLegendBar({
   const atMaxScale = scale >= maxScale - 0.001;
 
   return (
-    <div className="atlas-bottom-right">
-      <div className="atlas-legend-pill" role="note" aria-label="Plane legend">
-        {plane === 'foundations' && (
-          <>
-            <span className="legend-item">
-              <span className="legend-dot dot-solved" aria-hidden="true" />
-              Solved
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot dot-transitional" aria-hidden="true" />
-              Transitional
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot dot-unsolved" aria-hidden="true" />
-              Unsolved
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot dot-hype" aria-hidden="true" />
-              Hype
-            </span>
-          </>
-        )}
+    <div className={`atlas-bottom-right ${compact ? 'is-compact' : ''}`}>
+      {!compact && (
+        <div className="atlas-legend-pill" role="note" aria-label="Plane legend">
+          {plane === 'foundations' && (
+            <>
+              <span className="legend-item">
+                <span className="legend-dot dot-solved" aria-hidden="true" />
+                Solved
+              </span>
+              <span className="legend-item">
+                <span className="legend-dot dot-transitional" aria-hidden="true" />
+                Transitional
+              </span>
+              <span className="legend-item">
+                <span className="legend-dot dot-unsolved" aria-hidden="true" />
+                Unsolved
+              </span>
+              <span className="legend-item">
+                <span className="legend-dot dot-hype" aria-hidden="true" />
+                Hype
+              </span>
+            </>
+          )}
 
-        {plane === 'problems' && (
-          <>
-            <span className="legend-item">
-              <span className="legend-dot dot-unsolved" aria-hidden="true" />
-              Unsolved
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot dot-transitional" aria-hidden="true" />
-              Active Frontier
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot dot-hype" aria-hidden="true" />
-              Hype
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot dot-solved" aria-hidden="true" />
-              Solved
-            </span>
-            <span className="legend-item">
-              <span className="legend-dot dot-whitespace" aria-hidden="true" />
-              dashed = 0 tools
-            </span>
-          </>
-        )}
+          {plane === 'problems' && (
+            <>
+              <span className="legend-item">
+                <span className="legend-dot dot-unsolved" aria-hidden="true" />
+                Unsolved
+              </span>
+              <span className="legend-item">
+                <span className="legend-dot dot-transitional" aria-hidden="true" />
+                Active Frontier
+              </span>
+              <span className="legend-item">
+                <span className="legend-dot dot-hype" aria-hidden="true" />
+                Hype
+              </span>
+              <span className="legend-item">
+                <span className="legend-dot dot-solved" aria-hidden="true" />
+                Solved
+              </span>
+              <span className="legend-item">
+                <span className="legend-dot dot-whitespace" aria-hidden="true" />
+                dashed = 0 tools
+              </span>
+            </>
+          )}
 
-        {plane === 'ecosystem' && (
-          <>
-            <span className="legend-item">
-              <span className="legend-line line-integrates" aria-hidden="true" />
-              Integrates with
-            </span>
-            <span className="legend-item">
-              <span className="legend-line line-competes" aria-hidden="true" />
-              Competes with
-            </span>
-          </>
-        )}
-      </div>
+          {plane === 'ecosystem' && (
+            <>
+              <span className="legend-item">
+                <span className="legend-line line-integrates" aria-hidden="true" />
+                Integrates with
+              </span>
+              <span className="legend-item">
+                <span className="legend-line line-competes" aria-hidden="true" />
+                Competes with
+              </span>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="atlas-zoom-bar" role="group" aria-label="Canvas zoom controls">
         <button

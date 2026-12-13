@@ -83,7 +83,7 @@ Turn `agenticmap.dev` from a 35-node static reference map into a narrative-capab
 
 ### T4 — Guided Tours UI, Presenter Mode, Semantic Zoom LOD & Scale Controls
 
-- **Status:** Pending
+- **Status:** Complete
 - **Depends on:** T2, T3
 - **Objective:** Integrate T2 and T3 onto `feat/v03-tours-expansion-scale`, verify `npm run check`, then build the v0.3 UI layer (loading `modern-web-guidance` first):
   - `src/components/TourPickerDialog.tsx` — native `<dialog>` tour chooser with tour metadata, step count, estimated duration, and keyboard support.

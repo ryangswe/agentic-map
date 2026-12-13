@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import { NODE_KIND_TO_PLANE, PLANES } from '../graph/schema.ts';
 import type { DomainId, GraphNode } from '../graph/schema.ts';
 import {
@@ -16,23 +17,27 @@ import {
   isZeroToolWhitespace,
   matchesFilters,
 } from '../graph/queries.ts';
-import type { PlaneProjection } from '../graph/compaction.ts';
+import type { PlaneGroupId, PlaneProjection } from '../graph/compaction.ts';
 import {
   computeFitTransform,
+  computeFocusTransform,
   layoutPlane,
 } from '../graph/layout.ts';
 import type { RoutedEdge, ViewportInsets, ViewportTransform } from '../graph/layout.ts';
 
 export const MIN_SCALE = 0.25;
 export const MAX_SCALE = 1.8;
+export const LOD_OVERVIEW_THRESHOLD = 0.55;
 const BASE_GRID_SIZE = 24;
 const DRAG_THRESHOLD_PX = 5;
+const CAMERA_ANIM_MS = 320;
 
 export interface SpatialCanvasHandle {
   zoomIn: () => void;
   zoomOut: () => void;
   resetZoom: () => void;
-  fitToScreen: () => void;
+  fitToScreen: (options?: { animate?: boolean }) => void;
+  focusNodes: (targetNodeIds: readonly string[], options?: { animate?: boolean }) => void;
 }
 
 interface SpatialCanvasProps {
@@ -41,11 +46,16 @@ interface SpatialCanvasProps {
   inspectedId: string | null;
   domainFilter: DomainId | 'all';
   beyondVibeOnly: boolean;
+  whitespaceOnly?: boolean;
   compactSamePlane: boolean;
   inspectorOpen: boolean;
+  tourActive?: boolean;
+  presenterMode?: boolean;
+  tourHighlightIds?: ReadonlySet<string>;
   onSelectNode: (nodeId: string) => void;
   onClearScope: () => void;
   onScaleChange: (scale: number) => void;
+  onToggleGroupCollapse?: (groupId: PlaneGroupId) => void;
 }
 
 type EdgeVisualTone = 'accent' | 'positive' | 'danger' | 'compete' | 'neutral';
@@ -60,6 +70,14 @@ const KIND_SYMBOL: Record<GraphNode['kind'], string> = {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }
 
 function getEdgeVisualTone(edge: RoutedEdge): EdgeVisualTone {
@@ -97,12 +115,27 @@ function getHudInsets(
   viewportHeight: number,
   hasAnchor: boolean,
   inspectorOpen: boolean,
+  tourActive: boolean,
+  presenterMode: boolean,
 ): ViewportInsets {
+  if (presenterMode) {
+    return {
+      top: 36,
+      right: inspectorOpen && viewportWidth > 900 ? 424 : 32,
+      bottom: tourActive ? 216 : 36,
+      left: 32,
+    };
+  }
+
   if (viewportWidth <= 640) {
     return {
       top: hasAnchor ? 196 : 152,
       right: 16,
-      bottom: inspectorOpen ? Math.round(viewportHeight * 0.62) + 16 : 176,
+      bottom: inspectorOpen
+        ? Math.round(viewportHeight * 0.62) + 16
+        : tourActive
+          ? 230
+          : 176,
       left: 16,
     };
   }
@@ -110,14 +143,18 @@ function getHudInsets(
     return {
       top: hasAnchor ? 160 : 116,
       right: 16,
-      bottom: inspectorOpen ? Math.round(viewportHeight * 0.62) + 16 : 176,
+      bottom: inspectorOpen
+        ? Math.round(viewportHeight * 0.62) + 16
+        : tourActive
+          ? 220
+          : 176,
       left: 16,
     };
   }
   return {
     top: hasAnchor ? 132 : 88,
     right: inspectorOpen ? 424 : 24,
-    bottom: 112,
+    bottom: tourActive ? 214 : 112,
     left: 24,
   };
 }
@@ -140,11 +177,16 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
       inspectedId,
       domainFilter,
       beyondVibeOnly,
+      whitespaceOnly = false,
       compactSamePlane,
       inspectorOpen,
+      tourActive = false,
+      presenterMode = false,
+      tourHighlightIds,
       onSelectNode,
       onClearScope,
       onScaleChange,
+      onToggleGroupCollapse,
     },
     ref,
   ) {
@@ -153,6 +195,7 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
     const suppressNextClickRef = useRef(false);
     const hasInitializedFitRef = useRef(false);
     const lastFitKeyRef = useRef('');
+    const animRafRef = useRef<number | null>(null);
 
     const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
       width: 0,
@@ -166,8 +209,16 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
     const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
 
     const anchorId = anchorNode?.id ?? null;
-
     const layout = useMemo(() => layoutPlane(projection), [projection]);
+
+    const cancelAnimation = useCallback(() => {
+      if (animRafRef.current !== null) {
+        window.cancelAnimationFrame(animRafRef.current);
+        animRafRef.current = null;
+      }
+    }, []);
+
+    useEffect(() => () => cancelAnimation(), [cancelAnimation]);
 
     const applyTransform = useCallback(
       (next: ViewportTransform) => {
@@ -178,28 +229,121 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
       [onScaleChange],
     );
 
-    const runFit = useCallback(() => {
-      if (stageSize.width <= 0 || stageSize.height <= 0) return;
-      const insets = getHudInsets(
-        stageSize.width,
-        stageSize.height,
-        Boolean(anchorId),
+    const animateToTransform = useCallback(
+      (target: ViewportTransform, animate = true) => {
+        cancelAnimation();
+        const start = transformRef.current;
+        const delta =
+          Math.abs(target.x - start.x) +
+          Math.abs(target.y - start.y) +
+          Math.abs(target.scale - start.scale) * 200;
+
+        if (!animate || prefersReducedMotion() || delta < 0.5) {
+          applyTransform(target);
+          return;
+        }
+
+        const startTime = performance.now();
+        const step = (now: number) => {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / CAMERA_ANIM_MS);
+          const eased = 1 - Math.pow(1 - t, 3);
+
+          applyTransform({
+            x: start.x + (target.x - start.x) * eased,
+            y: start.y + (target.y - start.y) * eased,
+            scale: start.scale + (target.scale - start.scale) * eased,
+          });
+
+          if (t < 1) {
+            animRafRef.current = window.requestAnimationFrame(step);
+          } else {
+            animRafRef.current = null;
+          }
+        };
+
+        animRafRef.current = window.requestAnimationFrame(step);
+      },
+      [applyTransform, cancelAnimation],
+    );
+
+    const runFit = useCallback(
+      (options?: { animate?: boolean }) => {
+        if (stageSize.width <= 0 || stageSize.height <= 0) return;
+        const insets = getHudInsets(
+          stageSize.width,
+          stageSize.height,
+          Boolean(anchorId),
+          inspectorOpen,
+          tourActive,
+          presenterMode,
+        );
+        const next = computeFitTransform(
+          layout.contentBounds,
+          stageSize.width,
+          stageSize.height,
+          insets,
+        );
+        animateToTransform(next, Boolean(options?.animate));
+      },
+      [
+        anchorId,
+        animateToTransform,
         inspectorOpen,
-      );
-      const next = computeFitTransform(
         layout.contentBounds,
-        stageSize.width,
+        presenterMode,
         stageSize.height,
-        insets,
-      );
-      applyTransform(next);
-    }, [anchorId, applyTransform, inspectorOpen, layout.contentBounds, stageSize.height, stageSize.width]);
+        stageSize.width,
+        tourActive,
+      ],
+    );
+
+    const focusNodes = useCallback(
+      (targetNodeIds: readonly string[], options?: { animate?: boolean }) => {
+        if (stageSize.width <= 0 || stageSize.height <= 0) return;
+        const insets = getHudInsets(
+          stageSize.width,
+          stageSize.height,
+          Boolean(anchorId),
+          inspectorOpen,
+          tourActive,
+          presenterMode,
+        );
+        const next = computeFocusTransform(
+          layout,
+          targetNodeIds,
+          stageSize.width,
+          stageSize.height,
+          insets,
+          { preferredScale: 0.96, padding: 64 },
+        );
+        animateToTransform(next, options?.animate ?? true);
+      },
+      [
+        anchorId,
+        animateToTransform,
+        inspectorOpen,
+        layout,
+        presenterMode,
+        stageSize.height,
+        stageSize.width,
+        tourActive,
+      ],
+    );
 
     const zoomByFactor = useCallback(
       (factor: number) => {
+        cancelAnimation();
         const w = stageSize.width || window.innerWidth;
         const h = stageSize.height || window.innerHeight;
-        const insets = getHudInsets(w, h, Boolean(anchorId), inspectorOpen);
+        const insets = getHudInsets(
+          w,
+          h,
+          Boolean(anchorId),
+          inspectorOpen,
+          tourActive,
+          presenterMode,
+        );
         const cx = (insets.left ?? 0) + (w - (insets.left ?? 0) - (insets.right ?? 0)) / 2;
         const cy = (insets.top ?? 0) + (h - (insets.top ?? 0) - (insets.bottom ?? 0)) / 2;
 
@@ -213,13 +357,29 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
           scale: nextScale,
         });
       },
-      [anchorId, applyTransform, inspectorOpen, stageSize.height, stageSize.width],
+      [
+        anchorId,
+        applyTransform,
+        cancelAnimation,
+        inspectorOpen,
+        presenterMode,
+        stageSize.height,
+        stageSize.width,
+        tourActive,
+      ],
     );
 
     const resetZoom = useCallback(() => {
       const w = stageSize.width || window.innerWidth;
       const h = stageSize.height || window.innerHeight;
-      const insets = getHudInsets(w, h, Boolean(anchorId), inspectorOpen);
+      const insets = getHudInsets(
+        w,
+        h,
+        Boolean(anchorId),
+        inspectorOpen,
+        tourActive,
+        presenterMode,
+      );
       const left = insets.left ?? 24;
       const right = insets.right ?? 24;
       const top = insets.top ?? 24;
@@ -228,12 +388,24 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
       const availH = Math.max(120, h - top - bottom);
       const bounds = layout.contentBounds;
 
-      applyTransform({
-        x: left + (availW - bounds.width) / 2 - bounds.x,
-        y: top + (availH - bounds.height) / 2 - bounds.y,
-        scale: 1,
-      });
-    }, [anchorId, applyTransform, inspectorOpen, layout.contentBounds, stageSize.height, stageSize.width]);
+      animateToTransform(
+        {
+          x: left + (availW - bounds.width) / 2 - bounds.x,
+          y: top + (availH - bounds.height) / 2 - bounds.y,
+          scale: 1,
+        },
+        true,
+      );
+    }, [
+      anchorId,
+      animateToTransform,
+      inspectorOpen,
+      layout.contentBounds,
+      presenterMode,
+      stageSize.height,
+      stageSize.width,
+      tourActive,
+    ]);
 
     useImperativeHandle(
       ref,
@@ -241,9 +413,10 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
         zoomIn: () => zoomByFactor(1.2),
         zoomOut: () => zoomByFactor(1 / 1.2),
         resetZoom,
-        fitToScreen: runFit,
+        fitToScreen: (options) => runFit({ animate: options?.animate ?? true }),
+        focusNodes,
       }),
-      [resetZoom, runFit, zoomByFactor],
+      [focusNodes, resetZoom, runFit, zoomByFactor],
     );
 
     // Measure stage dimensions and track resize
@@ -254,7 +427,9 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
       const updateSize = (width: number, height: number) => {
         const w = Math.round(width);
         const h = Math.round(height);
-        setStageSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
+        setStageSize((prev) =>
+          prev.width === w && prev.height === h ? prev : { width: w, height: h },
+        );
       };
 
       updateSize(el.clientWidth, el.clientHeight);
@@ -268,16 +443,46 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
       return () => observer.disconnect();
     }, []);
 
-    // Auto-Fit on initial measurement or when plane / mode / anchor / compactSamePlane changes
+    // Auto-Fit or Tour-Focus on initial measurement or when plane / mode / anchor / tour highlights change
+    const tourHighlightKey = useMemo(
+      () => (tourHighlightIds && tourHighlightIds.size > 0 ? [...tourHighlightIds].sort().join(',') : ''),
+      [tourHighlightIds],
+    );
+
     useLayoutEffect(() => {
       if (stageSize.width <= 0 || stageSize.height <= 0) return;
-      const fitKey = `${projection.plane}|${projection.mode}|${anchorId ?? ''}|${compactSamePlane}`;
+      const fitKey = `${projection.plane}|${projection.mode}|${anchorId ?? ''}|${compactSamePlane}|${tourActive}|${presenterMode}|${tourHighlightKey}`;
       if (!hasInitializedFitRef.current || lastFitKeyRef.current !== fitKey) {
+        const shouldAnimate = hasInitializedFitRef.current;
         hasInitializedFitRef.current = true;
         lastFitKeyRef.current = fitKey;
-        runFit();
+
+        if (tourActive && tourHighlightIds && tourHighlightIds.size > 0) {
+          const visibleTargets = [...tourHighlightIds].filter((id) =>
+            projection.visibleNodeIds.has(id),
+          );
+          if (visibleTargets.length > 0 && visibleTargets.length <= 4) {
+            focusNodes(visibleTargets, { animate: shouldAnimate });
+            return;
+          }
+        }
+        runFit({ animate: shouldAnimate });
       }
-    }, [anchorId, compactSamePlane, projection.mode, projection.plane, runFit, stageSize.height, stageSize.width]);
+    }, [
+      anchorId,
+      compactSamePlane,
+      focusNodes,
+      presenterMode,
+      projection.mode,
+      projection.plane,
+      projection.visibleNodeIds,
+      runFit,
+      stageSize.height,
+      stageSize.width,
+      tourActive,
+      tourHighlightIds,
+      tourHighlightKey,
+    ]);
 
     // Clear hover state when plane or projection changes
     useEffect(() => {
@@ -311,12 +516,13 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
         const target = e.target as HTMLElement | null;
         if (
           target?.closest(
-            '.atlas-inspector, .atlas-dialog, .atlas-topbar, .atlas-layer-stack, .atlas-bottom-right, .atlas-scope-pill',
+            '.atlas-inspector, .atlas-dialog, .atlas-topbar, .atlas-layer-stack, .atlas-bottom-right, .atlas-scope-pill, .atlas-tour-rail',
           )
         ) {
           return;
         }
         e.preventDefault();
+        cancelAnimation();
 
         const rect = stage.getBoundingClientRect();
         const mx = e.clientX - rect.left;
@@ -340,7 +546,7 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
 
       stage.addEventListener('wheel', onWheel, { passive: false });
       return () => stage.removeEventListener('wheel', onWheel);
-    }, [applyTransform]);
+    }, [applyTransform, cancelAnimation]);
 
     function handlePointerDown(e: ReactPointerEvent<HTMLElement>) {
       if (e.button !== 0) return;
@@ -371,6 +577,7 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
 
       if (!drag.moved) {
         if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+        cancelAnimation();
         drag.moved = true;
         suppressNextClickRef.current = true;
         setIsPanning(true);
@@ -409,7 +616,12 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
         window.setTimeout(() => {
           suppressNextClickRef.current = false;
         }, 0);
-      } else if (allowClear && !startedOnInteractive && (anchorId !== null || inspectedId !== null)) {
+      } else if (
+        allowClear &&
+        !startedOnInteractive &&
+        !tourActive &&
+        (anchorId !== null || inspectedId !== null)
+      ) {
         onClearScope();
       }
     }
@@ -430,6 +642,8 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
     }, [hoveredNodeId, layout.edges]);
 
     const planeMeta = PLANE_BY_ID.get(projection.plane);
+    const isOverviewLod = transform.scale < LOD_OVERVIEW_THRESHOLD;
+    const hasTourHighlight = Boolean(tourHighlightIds && tourHighlightIds.size > 0);
 
     const stageStyle = {
       '--grid-x': `${transform.x}px`,
@@ -493,46 +707,86 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
         }}
       >
         {!projection.isEmptyCompacted && (
-          <div className="atlas-canvas" style={canvasStyle}>
-            {layout.groups.map((group) => (
-              <section
-                key={group.id}
-                className={`atlas-zone ${group.isCollapsed ? 'is-collapsed' : ''}`}
-                aria-label={group.label}
-                style={{
-                  left: `${group.rect.x}px`,
-                  top: `${group.rect.y}px`,
-                  width: `${group.rect.width}px`,
-                  height: `${group.rect.height}px`,
-                }}
-              >
-                {group.isCollapsed ? (
-                  <>
-                    <h2 className="atlas-zone-title">
-                      {projection.plane === 'foundations' && group.indexLabel
-                        ? group.indexLabel
-                        : group.label}
-                    </h2>
-                    <span className="atlas-zone-meta">
-                      0 of {group.totalCount} · collapsed
+          <div className={`atlas-canvas ${isOverviewLod ? 'lod-overview' : ''}`} style={canvasStyle}>
+            {layout.groups.map((group) => {
+              const displayTitle =
+                projection.plane === 'foundations' && group.indexLabel
+                  ? group.indexLabel
+                  : group.label;
+              const canCollapseManually = Boolean(onToggleGroupCollapse);
+
+              if (group.isCollapsed && group.isManuallyCollapsed && canCollapseManually) {
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    className="atlas-zone is-collapsed is-manual-collapsed"
+                    aria-expanded="false"
+                    aria-label={`Expand ${group.label} (${group.collapsedCount} nodes)`}
+                    style={{
+                      left: `${group.rect.x}px`,
+                      top: `${group.rect.y}px`,
+                      width: `${group.rect.width}px`,
+                      height: `${group.rect.height}px`,
+                    }}
+                    onClick={() => onToggleGroupCollapse?.(group.id)}
+                  >
+                    <span className="atlas-zone-title-wrap">
+                      <ChevronRight size={13} aria-hidden="true" />
+                      <span className="atlas-zone-title">{displayTitle}</span>
                     </span>
-                  </>
-                ) : (
-                  <div className="atlas-zone-header">
-                    <h2 className="atlas-zone-title">
-                      {projection.plane === 'foundations' && group.indexLabel
-                        ? group.indexLabel
-                        : group.label}
-                    </h2>
                     <span className="atlas-zone-meta">
-                      {group.collapsedCount > 0
-                        ? `${group.visibleCount} of ${group.totalCount} · ${group.collapsedCount} unrelated collapsed`
-                        : `${group.totalCount} ${group.totalCount === 1 ? 'node' : 'nodes'}`}
+                      {group.collapsedCount} folded · expand
                     </span>
-                  </div>
-                )}
-              </section>
-            ))}
+                  </button>
+                );
+              }
+
+              return (
+                <section
+                  key={group.id}
+                  className={`atlas-zone ${group.isCollapsed ? 'is-collapsed' : ''}`}
+                  aria-label={group.label}
+                  style={{
+                    left: `${group.rect.x}px`,
+                    top: `${group.rect.y}px`,
+                    width: `${group.rect.width}px`,
+                    height: `${group.rect.height}px`,
+                  }}
+                >
+                  {group.isCollapsed ? (
+                    <>
+                      <h2 className="atlas-zone-title">{displayTitle}</h2>
+                      <span className="atlas-zone-meta">
+                        0 of {group.totalCount} · collapsed
+                      </span>
+                    </>
+                  ) : (
+                    <div className="atlas-zone-header">
+                      {canCollapseManually ? (
+                        <button
+                          type="button"
+                          className="atlas-zone-toggle"
+                          aria-expanded="true"
+                          title={`Collapse ${group.label}`}
+                          onClick={() => onToggleGroupCollapse?.(group.id)}
+                        >
+                          <ChevronDown size={13} aria-hidden="true" />
+                          <h2 className="atlas-zone-title">{displayTitle}</h2>
+                        </button>
+                      ) : (
+                        <h2 className="atlas-zone-title">{displayTitle}</h2>
+                      )}
+                      <span className="atlas-zone-meta">
+                        {group.collapsedCount > 0
+                          ? `${group.visibleCount} of ${group.totalCount} · ${group.collapsedCount} unrelated collapsed`
+                          : `${group.totalCount} ${group.totalCount === 1 ? 'node' : 'nodes'}`}
+                      </span>
+                    </div>
+                  )}
+                </section>
+              );
+            })}
 
             <svg
               className="atlas-edges-svg"
@@ -600,13 +854,18 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
 
               {layout.edges.map((edge) => {
                 const visualTone = getEdgeVisualTone(edge);
+                const isTourEdge =
+                  hasTourHighlight &&
+                  tourHighlightIds!.has(edge.sourceId) &&
+                  tourHighlightIds!.has(edge.targetId);
                 const isHighlighted = hoveredEdgeId
                   ? edge.edge.id === hoveredEdgeId
-                  : Boolean(
+                  : isTourEdge ||
+                    Boolean(
                       focusNodeId &&
                         (edge.sourceId === focusNodeId || edge.targetId === focusNodeId),
                     );
-                const isDimmed = hasEdgeFocus && !isHighlighted;
+                const isDimmed = (hasEdgeFocus || hasTourHighlight) && !isHighlighted;
                 const useArrow = edge.edge.kind !== 'competes_with';
 
                 return (
@@ -640,6 +899,7 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
             {layout.nodes.map((item) => {
               const { node, rect, isAnchor, relationBadges } = item;
               const isSelected = node.id === inspectedId;
+              const isTourHighlighted = Boolean(tourHighlightIds?.has(node.id));
               const isSamePlaneHighlighted =
                 projection.mode === 'same-plane-focus' &&
                 projection.highlightedNodeIds.has(node.id) &&
@@ -647,8 +907,17 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
               const isHoverNeighbor = hoveredDirectNeighbors.has(node.id);
               const isRelated = isSamePlaneHighlighted || isHoverNeighbor;
 
-              const matchesSpotlight = matchesFilters(node, domainFilter, '', beyondVibeOnly);
-              const isDimmed = projection.dimmedNodeIds.has(node.id) || !matchesSpotlight;
+              const matchesSpotlight = matchesFilters(
+                node,
+                domainFilter,
+                '',
+                beyondVibeOnly,
+                whitespaceOnly && projection.plane === 'problems',
+              );
+              const dimmedByTour =
+                hasTourHighlight && !isTourHighlighted && !isAnchor && !isSelected;
+              const isDimmed =
+                projection.dimmedNodeIds.has(node.id) || !matchesSpotlight || dimmedByTour;
               const metrics = nodeMetricsById.get(node.id);
               const isWhitespace = metrics?.isWhitespace ?? false;
               const crossCounts = metrics?.crossCounts ?? {
@@ -666,6 +935,7 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
                     `kind-${node.kind}`,
                     isSelected ? 'is-selected' : '',
                     isAnchor ? 'is-anchor' : '',
+                    isTourHighlighted ? 'is-tour-highlight' : '',
                     isRelated ? 'is-related' : '',
                     isDimmed ? 'is-dimmed' : '',
                     isWhitespace ? 'is-whitespace' : '',
@@ -739,7 +1009,7 @@ export const SpatialCanvas = forwardRef<SpatialCanvasHandle, SpatialCanvasProps>
               );
             })}
 
-            {activeEdges.length > 0 && (
+            {!isOverviewLod && activeEdges.length > 0 && (
               <svg
                 className="atlas-edges-svg atlas-edge-labels-svg"
                 width={layout.width}
